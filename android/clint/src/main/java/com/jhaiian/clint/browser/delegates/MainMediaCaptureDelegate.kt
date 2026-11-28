@@ -497,6 +497,12 @@ private fun MainActivity.submitMediaCaptureDownload(
     val isHlsSubtitle = media.kind == MediaKind.SUBTITLE && media.isHlsPlaylist
     val isStreamJob = isMediaCaptureManifestBased(media) || isHlsSubtitle
 
+    // 嗅探到的视频也交给 MDM：直链文件，以及地址以 .m3u8 / .mpd 结尾的视频流。
+    if (!isHlsSubtitle && handMediaToMdm(media, pageUrl, userAgent, submission.filename, isStreamJob)) {
+        dismiss()
+        return
+    }
+
     fun proceed() {
         if (isStreamJob) {
             if (!silent && DownloadFileHelper.isCustomLocationAccessible(this, submission.locationMode, submission.customLocationUri)) {
@@ -561,6 +567,35 @@ private fun MainActivity.submitMediaCaptureDownload(
     } else {
         proceed()
     }
+}
+
+/** 交给同一应用里的 MDM；false：这个链接仍由浏览器下载。 */
+private fun MainActivity.handMediaToMdm(
+    media: DetectedMedia,
+    pageUrl: String,
+    userAgent: String,
+    filename: String,
+    isStream: Boolean
+): Boolean {
+    val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(this)
+    val keys = com.jhaiian.clint.settings.downloads.DownloadSettingsKeys
+    val manager = prefs.getString(keys.PREF_DOWNLOAD_MANAGER, keys.DEFAULT_DOWNLOAD_MANAGER)
+    if (manager != null && manager != keys.DEFAULT_DOWNLOAD_MANAGER) return false
+    if (!media.url.startsWith("http://") && !media.url.startsWith("https://")) return false
+    if (isStream) {
+        // MDM 靠扩展名认出视频流；认不出的会被当成普通文件。
+        val path = android.net.Uri.parse(media.url).path.orEmpty().lowercase()
+        if (!path.endsWith(".m3u8") && !path.endsWith(".mpd")) return false
+    }
+    val handoff = android.content.Intent()
+        .setClassName(packageName, "com.misterdownloadmanager.android.BrowserDownloadActivity")
+        .putExtra("url", media.url)
+        // 视频流的名字和格式在 MDM 的视频窗口里定。
+        .putExtra("name", if (isStream) "" else filename)
+        .putExtra("referer", mediaCaptureRequestHeader(media, "Referer") ?: pageUrl)
+        .putExtra("cookies", mediaCaptureCookies(media))
+        .putExtra("userAgent", mediaCaptureRequestHeader(media, "User-Agent") ?: userAgent)
+    return runCatching { startActivity(handoff) }.isSuccess
 }
 
 private fun MainActivity.findExistingMediaCaptureDownload(media: DetectedMedia, audio: DetectedMedia?): DownloadItem? =
