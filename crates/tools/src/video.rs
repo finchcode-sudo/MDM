@@ -2375,6 +2375,8 @@ fn run(
     progress.lock().unwrap().merging = None;
     // The merge's file, once yt-dlp says it's next; watched until the reading ends.
     let merged: Mutex<Option<PathBuf>> = Mutex::new(None);
+    // Whether that file joins several streams: only then is a failure a failed merge.
+    let mut joins = false;
     let read_all = std::sync::atomic::AtomicBool::new(false);
     std::thread::scope(|scope| {
         scope.spawn(|| watch_merge(&merged, &read_all, progress));
@@ -2433,11 +2435,14 @@ fn run(
             {
                 m.line(rest, &mut progress.lock().unwrap());
             } else if let Some(rest) = line.strip_prefix("MDMM ")
-                && quality.as_deref().is_some_and(several_streams)
+                && (!live || quality.as_deref().is_some_and(several_streams))
             {
-                // Several streams: ffmpeg joins them now (#736). Told by this run's `MDMQ`, not
-                // by the meter: when MDM's engine downloaded the streams (#769) there is none,
-                // and that is how most videos come down.
+                // ffmpeg works on the file now: it joins several streams (#736), or fixes up a
+                // single one (an HLS video's MPEG-TS made an MP4), both through
+                // `<stem>.temp.<ext>`. Told by this run's `MDMQ`, not by the meter: when MDM's
+                // engine downloaded the streams (#769) there is none, and that is how most
+                // videos come down.
+                joins = quality.as_deref().is_some_and(several_streams);
                 *merged.lock().unwrap() = Some(merge_file(Path::new(rest.trim())));
                 progress.lock().unwrap().merging = Some(None);
             }
@@ -2452,7 +2457,10 @@ fn run(
         }
         read_all.store(true, std::sync::atomic::Ordering::Relaxed);
     });
-    let merging = merged.into_inner().unwrap_or_else(|e| e.into_inner());
+    let merging = merged
+        .into_inner()
+        .unwrap_or_else(|e| e.into_inner())
+        .filter(|_| joins);
     // Poll (the lock is free in between, so stop() can still kill it).
     let status = loop {
         let mut slot = child.lock().unwrap();
