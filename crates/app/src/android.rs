@@ -385,7 +385,7 @@ type LinkChannel = (
     std::sync::mpsc::Sender<mdm_ipc::Incoming>,
     Arc<dyn Fn() + Send + Sync>,
 );
-static LINKS: std::sync::Mutex<(Vec<String>, Option<LinkChannel>)> =
+static LINKS: std::sync::Mutex<(Vec<mdm_ipc::Command>, Option<LinkChannel>)> =
     std::sync::Mutex::new((Vec::new(), None));
 
 /// The app's command channel for handed-over links (None when the app ends); the links that
@@ -396,8 +396,8 @@ fn links_channel(channel: Option<LinkChannel>) {
     links.1 = channel;
     let waiting = std::mem::take(&mut links.0);
     drop(links);
-    for url in waiting {
-        hand_link(url);
+    for cmd in waiting {
+        hand(cmd);
     }
 }
 
@@ -417,20 +417,47 @@ pub fn file_given(path: &str) {
 }
 
 fn hand_link(url: String) {
+    hand(mdm_ipc::Command {
+        url: Some(url),
+        ..Default::default()
+    });
+}
+
+/// A download the built-in browser handed over, with what its request needs.
+pub fn download_given(
+    url: String,
+    name: String,
+    referer: String,
+    cookies: String,
+    user_agent: String,
+) {
+    let some = |s: String| (!s.is_empty()).then_some(s);
+    hand(mdm_ipc::Command {
+        url: some(url),
+        name: some(name),
+        referer: some(referer),
+        cookies: some(cookies),
+        user_agent: some(user_agent),
+        ..Default::default()
+    });
+}
+
+fn hand(cmd: mdm_ipc::Command) {
     let mut links = LINKS.lock().unwrap_or_else(|e| e.into_inner());
     let sent = links.1.as_ref().is_some_and(|(tx, wake)| {
-        let cmd = mdm_ipc::Command {
-            url: Some(url.clone()),
-            ..Default::default()
-        };
-        let sent = tx.send(mdm_ipc::Incoming { cmd, reply: None }).is_ok();
+        let sent = tx
+            .send(mdm_ipc::Incoming {
+                cmd: cmd.clone(),
+                reply: None,
+            })
+            .is_ok();
         if sent {
             wake();
         }
         sent
     });
     if !sent {
-        links.0.push(url);
+        links.0.push(cmd);
     }
 }
 

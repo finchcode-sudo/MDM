@@ -1,0 +1,381 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="29" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.RUN_USER_INITIATED_JOBS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROCESSING" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <category android:name="android.intent.category.DEFAULT" />
+            <data android:scheme="https" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <category android:name="android.intent.category.DEFAULT" />
+            <data android:scheme="http" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="https" android:mimeType="application/*" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="market" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="intent" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.DIAL" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.SENDTO" />
+            <data android:scheme="mailto" />
+        </intent>
+    </queries>
+
+    <application>
+
+        <activity
+            android:theme="@style/Theme.Material3.DayNight.NoActionBar"
+            android:name=".setup.SetupActivity"
+            android:exported="true"
+            android:configChanges="uiMode|screenSize|smallestScreenSize|screenLayout|orientation"
+            android:windowSoftInputMode="stateHidden" />
+
+        <activity
+            android:theme="@style/Theme.Material3.DayNight.NoActionBar"
+            android:name=".browser.MainActivity"
+            android:label="MDM 浏览器"
+            android:icon="@mipmap/clint_ic_launcher"
+            android:taskAffinity="com.jhaiian.clint.browser"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:supportsPictureInPicture="true"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode"
+            android:windowSoftInputMode="stateHidden">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name=".customtab.CustomTabLauncherActivity"
+            android:exported="true"
+            android:taskAffinity=""
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="http" />
+                <data android:scheme="https" />
+                <data android:scheme="about" />
+                <data android:scheme="javascript" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:mimeType="text/html" />
+                <data android:mimeType="application/xhtml+xml" />
+                <data android:scheme="http" />
+                <data android:scheme="https" />
+                <data android:scheme="file" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:theme="@style/Theme.Material3.DayNight.NoActionBar"
+            android:name=".customtab.CustomTabActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode"
+            android:windowSoftInputMode="stateHidden|adjustResize" />
+
+        <activity
+            android:theme="@style/Theme.Material3.DayNight.NoActionBar"
+            android:name=".mediacapture.VideoPreviewActivity"
+            android:exported="false"
+            android:supportsPictureInPicture="true"
+            android:configChanges="uiMode|screenSize|smallestScreenSize|screenLayout|orientation"
+            android:parentActivityName=".browser.MainActivity" />
+
+        <activity
+            android:theme="@style/Theme.Material3.DayNight.NoActionBar"
+            android:name=".settings.SettingsActivity"
+            android:exported="false"
+            android:configChanges="uiMode|screenSize|smallestScreenSize|screenLayout|orientation"
+            android:parentActivityName=".browser.MainActivity" />
+
+        <activity
+            android:theme="@style/Theme.Material3.DayNight.NoActionBar"
+            android:name=".downloads.DownloadsActivity"
+            android:exported="false"
+            android:configChanges="uiMode|screenSize|smallestScreenSize|screenLayout|orientation"
+            android:parentActivityName=".browser.MainActivity" />
+
+        <activity
+            android:name=".downloads.DownloadReceiverActivity"
+            android:exported="false"
+            android:taskAffinity=""
+            android:excludeFromRecents="true"
+            android:configChanges="uiMode|screenSize|smallestScreenSize|screenLayout|orientation"
+            android:windowSoftInputMode="stateHidden|adjustResize"
+            android:theme="@style/Theme.Clint.Translucent" />
+
+        <activity
+            android:theme="@style/Theme.Material3.DayNight.NoActionBar"
+            android:name=".bookmarks.BookmarksActivity"
+            android:exported="false"
+            android:configChanges="uiMode|screenSize|smallestScreenSize|screenLayout|orientation"
+            android:parentActivityName=".browser.MainActivity" />
+
+        <activity
+            android:theme="@style/Theme.Material3.DayNight.NoActionBar"
+            android:name=".history.HistoryActivity"
+            android:exported="false"
+            android:configChanges="uiMode|screenSize|smallestScreenSize|screenLayout|orientation"
+            android:parentActivityName=".browser.MainActivity" />
+
+        <activity
+            android:theme="@style/Theme.Material3.DayNight.NoActionBar"
+            android:name=".privacy.DeleteBrowsingDataActivity"
+            android:exported="false"
+            android:configChanges="uiMode|screenSize|smallestScreenSize|screenLayout|orientation"
+            android:parentActivityName=".browser.MainActivity" />
+
+        <activity
+            android:theme="@style/Theme.Material3.DayNight.NoActionBar"
+            android:name=".settings.sitepermissions.SitePermissionActivity"
+            android:exported="false"
+            android:configChanges="uiMode|screenSize|smallestScreenSize|screenLayout|orientation"
+            android:parentActivityName=".settings.SettingsActivity" />
+
+        <activity
+            android:theme="@style/Theme.Material3.DayNight.NoActionBar"
+            android:name=".customtheme.CustomThemesActivity"
+            android:exported="false"
+            android:configChanges="uiMode|screenSize|smallestScreenSize|screenLayout|orientation"
+            android:parentActivityName=".settings.SettingsActivity" />
+
+        <activity
+            android:theme="@style/Theme.Material3.DayNight.NoActionBar"
+            android:name=".profiles.ProfilesActivity"
+            android:exported="false"
+            android:configChanges="uiMode|screenSize|smallestScreenSize|screenLayout|orientation"
+            android:parentActivityName=".settings.SettingsActivity" />
+
+        <activity
+            android:theme="@style/Theme.Material3.DayNight.NoActionBar"
+            android:name=".settings.shortcutmanager.ShortcutManagerActivity"
+            android:exported="false"
+            android:configChanges="uiMode|screenSize|smallestScreenSize|screenLayout|orientation"
+            android:parentActivityName=".settings.SettingsActivity" />
+
+        <activity
+            android:theme="@style/Theme.Material3.DayNight.NoActionBar"
+            android:name=".settings.shortcutmanager.ShortcutSettingsActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="uiMode|screenSize|smallestScreenSize|screenLayout|orientation"
+            android:parentActivityName=".settings.shortcutmanager.ShortcutManagerActivity" />
+
+        <activity
+            android:theme="@style/Theme.Material3.DayNight.NoActionBar"
+            android:name=".settings.desktopmode.DesktopModeActivity"
+            android:exported="false"
+            android:configChanges="uiMode|screenSize|smallestScreenSize|screenLayout|orientation"
+            android:parentActivityName=".settings.SettingsActivity" />
+
+        <activity
+            android:theme="@style/Theme.Material3.DayNight.NoActionBar"
+            android:name=".settings.webtheme.WebThemeActivity"
+            android:exported="false"
+            android:configChanges="uiMode|screenSize|smallestScreenSize|screenLayout|orientation"
+            android:parentActivityName=".settings.SettingsActivity" />
+
+        <activity
+            android:theme="@style/Theme.Material3.DayNight.NoActionBar"
+            android:name=".settings.quiverguardexception.QuiverGuardExceptionActivity"
+            android:exported="false"
+            android:configChanges="uiMode|screenSize|smallestScreenSize|screenLayout|orientation"
+            android:parentActivityName=".settings.SettingsActivity" />
+        <activity
+            android:theme="@style/Theme.Material3.DayNight.NoActionBar"
+            android:name=".settings.datasaver.DataSaverExceptionActivity"
+            android:exported="false"
+            android:configChanges="uiMode|screenSize|smallestScreenSize|screenLayout|orientation"
+            android:parentActivityName=".settings.SettingsActivity" />
+
+        <activity
+            android:theme="@style/Theme.Material3.DayNight.NoActionBar"
+            android:name=".quiver.QuiverGuardActivity"
+            android:exported="false"
+            android:configChanges="uiMode|screenSize|smallestScreenSize|screenLayout|orientation"
+            android:parentActivityName=".settings.SettingsActivity" />
+
+        <activity
+            android:theme="@style/Theme.Material3.DayNight.NoActionBar"
+            android:name=".quiver.ManualFilterActivity"
+            android:exported="false"
+            android:configChanges="uiMode|screenSize|smallestScreenSize|screenLayout|orientation"
+            android:parentActivityName=".quiver.QuiverGuardActivity" />
+
+        <activity
+            android:theme="@style/Theme.Material3.DayNight.NoActionBar"
+            android:name=".blocker.WebsiteBlockerActivity"
+            android:exported="false"
+            android:configChanges="uiMode|screenSize|smallestScreenSize|screenLayout|orientation"
+            android:parentActivityName=".settings.SettingsActivity" />
+
+        <activity
+            android:theme="@style/Theme.Material3.DayNight.NoActionBar"
+            android:name=".blocker.additional.AdditionalWebsitesActivity"
+            android:exported="false"
+            android:configChanges="uiMode|screenSize|smallestScreenSize|screenLayout|orientation"
+            android:parentActivityName=".blocker.WebsiteBlockerActivity" />
+
+        <activity
+            android:theme="@style/Theme.Material3.DayNight.NoActionBar"
+            android:name=".userscripts.UserScriptsActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="uiMode|screenSize|smallestScreenSize|screenLayout|orientation"
+            android:parentActivityName=".settings.SettingsActivity" />
+
+        <activity
+            android:theme="@style/Theme.Material3.DayNight.NoActionBar"
+            android:name=".userscripts.UserScriptEditorActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="uiMode|screenSize|smallestScreenSize|screenLayout|orientation"
+            android:parentActivityName=".userscripts.UserScriptsActivity" />
+
+        <activity
+            android:theme="@style/Theme.Material3.DayNight.NoActionBar"
+            android:name=".settings.menucustomization.MenuCustomizationActivity"
+            android:exported="false"
+            android:configChanges="uiMode|screenSize|smallestScreenSize|screenLayout|orientation"
+            android:parentActivityName=".settings.SettingsActivity" />
+
+        <activity
+            android:theme="@style/Theme.Material3.DayNight.NoActionBar"
+            android:name=".settings.toolbarcustomization.ToolbarCustomizationActivity"
+            android:exported="false"
+            android:configChanges="uiMode|screenSize|smallestScreenSize|screenLayout|orientation"
+            android:parentActivityName=".settings.SettingsActivity" />
+
+        <activity
+            android:theme="@style/Theme.Material3.DayNight.NoActionBar"
+            android:name=".settings.supportclint.SupportClintActivity"
+            android:exported="false"
+            android:configChanges="uiMode|screenSize|smallestScreenSize|screenLayout|orientation"
+            android:parentActivityName=".settings.SettingsActivity" />
+
+        <provider
+            android:name=".ClintFileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/clint_file_paths" />
+        </provider>
+
+        <receiver
+            android:name=".downloads.DownloadBootReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
+            android:name=".downloads.DownloadActionReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.jhaiian.clint.DOWNLOAD_PAUSE" />
+                <action android:name="com.jhaiian.clint.DOWNLOAD_RESUME" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
+            android:name=".downloads.DownloadCustomScheduleReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".privacy.IncognitoCloseReceiver"
+            android:exported="false" />
+
+        <activity
+            android:theme="@style/Theme.Material3.DayNight.NoActionBar"
+            android:name=".privacy.AppLockActivity"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:configChanges="uiMode|screenSize|smallestScreenSize|screenLayout|orientation"
+            android:windowSoftInputMode="stateHidden" />
+
+        <service
+            android:name=".customtab.ClintCustomTabsService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.support.customtabs.action.CustomTabsService" />
+            </intent-filter>
+        </service>
+
+        <service
+            android:name=".downloads.DownloadForegroundService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync|mediaProcessing" />
+
+        <service
+            android:name=".browser.media.BackgroundPlaybackService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
+
+        <service
+            android:name=".downloads.DownloadTransferJobService"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <service
+            android:name=".downloads.DownloadBackgroundJobService"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <!-- WorkManager runs DownloadScheduleWorker's setForeground() promotion through its own
+             internal service, so that service needs the same type declared here too. -->
+        <service
+            android:name="androidx.work.impl.foreground.SystemForegroundService"
+            android:foregroundServiceType="dataSync|mediaProcessing" />
+
+    </application>
+
+</manifest>

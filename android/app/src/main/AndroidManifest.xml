@@ -19,6 +19,9 @@
         android:maxSdkVersion="29" />
 
     <application
+        android:name="com.jhaiian.clint.app.ClintApplication"
+        android:largeHeap="true"
+        android:usesCleartextTraffic="true"
         android:allowBackup="false"
         android:enableOnBackInvokedCallback="true"
         android:requestLegacyExternalStorage="true"
@@ -90,6 +93,12 @@
                 <data android:scheme="magnet" />
             </intent-filter>
         </activity>
+        <!-- 内置浏览器交来的下载（带 Cookie），不对其他应用开放 -->
+        <activity
+            android:name=".BrowserDownloadActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <service
             android:name=".DownloadService"
             android:exported="false"

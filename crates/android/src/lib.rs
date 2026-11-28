@@ -326,6 +326,33 @@ pub extern "system" fn Java_com_misterdownloadmanager_android_MainActivity_nativ
     .resolve::<jni::errors::ThrowRuntimeExAndDefault>()
 }
 
+/// `MainActivity.nativeDownload(...)`: a download the built-in browser handed over, with its
+/// request's context ([`mdm_app::android::download_given`]).
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_misterdownloadmanager_android_MainActivity_nativeDownload<
+    'local,
+>(
+    mut env: jni::EnvUnowned<'local>,
+    _this: JObject<'local>,
+    url: JString<'local>,
+    name: JString<'local>,
+    referer: JString<'local>,
+    cookies: JString<'local>,
+    user_agent: JString<'local>,
+) {
+    env.with_env(|env| -> jni::errors::Result<()> {
+        mdm_app::android::download_given(
+            url.try_to_string(env)?,
+            name.try_to_string(env)?,
+            referer.try_to_string(env)?,
+            cookies.try_to_string(env)?,
+            user_agent.try_to_string(env)?,
+        );
+        Ok(())
+    })
+    .resolve::<jni::errors::ThrowRuntimeExAndDefault>()
+}
+
 /// `DownloadService.nativeStopAll()`: the downloads' notification's Stop All.
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_com_misterdownloadmanager_android_DownloadService_nativeStopAll(

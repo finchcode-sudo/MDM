@@ -85,6 +85,13 @@ class MainActivity : GameActivity() {
      * torrent.
      */
     private fun links(intent: Intent?) {
+        val token = intent?.getStringExtra(BrowserHandoff.EXTRA)
+        if (token != null) {
+            BrowserHandoff.take(token)?.let {
+                nativeDownload(it.url, it.name, it.referer, it.cookies, it.userAgent)
+            }
+            return
+        }
         val file = when (intent?.action) {
             Intent.ACTION_VIEW -> intent.data?.takeIf { it.scheme == "content" || it.scheme == "file" }
             Intent.ACTION_SEND -> IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
@@ -132,6 +139,14 @@ class MainActivity : GameActivity() {
     private external fun nativeEditorAction()
 
     private external fun nativeLinks(text: String)
+
+    private external fun nativeDownload(
+        url: String,
+        name: String,
+        referer: String,
+        cookies: String,
+        userAgent: String,
+    )
 
     private external fun nativeFile(path: String)
 }

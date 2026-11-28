@@ -26,4 +26,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "MisterDownloadManager"
-include(":app")
+include(":app", ":clint")

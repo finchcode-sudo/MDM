@@ -4,7 +4,6 @@ import java.security.MessageDigest
 
 plugins {
     id("com.android.application")
-    id("org.jetbrains.kotlin.android")
 }
 
 val repoRoot: File = rootProject.projectDir.parentFile
@@ -30,7 +29,7 @@ val verifierVersion: String = repoRoot.resolve("Cargo.lock").readLines().let { l
 
 android {
     namespace = "com.misterdownloadmanager.android"
-    compileSdk = 36
+    compileSdk = 37
     // The NDK cargo-ndk builds libmdm.so with; AGP strips the libraries with its tools.
     ndkVersion = "28.2.13676358"
 
@@ -79,15 +78,18 @@ android {
     sourceSets {
         getByName("main") {
             // yt-dlp's Python, ffmpeg and QuickJS (unpackHelpers, below).
-            jniLibs.srcDir(layout.buildDirectory.dir("generated/helperJniLibs"))
-            jniLibs.srcDir(layout.buildDirectory.dir("generated/sevenZipJniLibs"))
+            jniLibs.srcDir(layout.buildDirectory.dir("generated/helperJniLibs").get().asFile)
+            jniLibs.srcDir(layout.buildDirectory.dir("generated/sevenZipJniLibs").get().asFile)
             // The licences the app shows (noticeAssets and build7zip, below).
-            assets.srcDir(layout.buildDirectory.dir("generated/noticeAssets"))
-            assets.srcDir(layout.buildDirectory.dir("generated/sevenZipAssets"))
+            assets.srcDir(layout.buildDirectory.dir("generated/noticeAssets").get().asFile)
+            assets.srcDir(layout.buildDirectory.dir("generated/sevenZipAssets").get().asFile)
         }
     }
 
     packaging {
+        resources {
+            excludes += listOf("META-INF/INDEX.LIST", "META-INF/io.netty.versions.properties")
+        }
         // The helper programs (python, ffmpeg) are executables packed as lib*.so: they must be
         // extracted to nativeLibraryDir to run (Android 10+ runs no file the app writes itself).
         jniLibs {
@@ -103,6 +105,7 @@ kotlin {
 }
 
 dependencies {
+    implementation(project(":clint"))
     // The activity the app draws in (android-activity's `game-activity` backend): its version is
     // the one android-activity supports (its README).
     implementation("androidx.games:games-activity:4.4.0")
