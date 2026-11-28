@@ -264,7 +264,11 @@ internal suspend fun MainActivity.loadMenuPageState(url: String): BrowserMenuPag
     }
 }
 
-internal fun MainActivity.buildMenuActions(dismiss: () -> Unit): BrowserMenuActions = BrowserMenuActions(
+internal fun MainActivity.buildMenuActions(
+    dismiss: () -> Unit,
+    // 开关类菜单项点完不关菜单，只刷新开关状态
+    refresh: () -> Unit = {}
+): BrowserMenuActions = BrowserMenuActions(
     onGoBack = { dismiss(); onMenuGoBack() },
     onGoForward = { dismiss(); onMenuGoForward() },
     onHome = { dismiss(); onMenuHome() },
@@ -281,29 +285,37 @@ internal fun MainActivity.buildMenuActions(dismiss: () -> Unit): BrowserMenuActi
     onOpenShortcutManager = { dismiss(); onMenuOpenShortcutManager() },
     onDownloads = { dismiss(); onMenuDownloads() },
     onOpenDownloadSettings = { dismiss(); onMenuOpenDownloadSettings() },
-    onMediaCapture = { dismiss(); onMenuMediaCapture() },
-    onUserScripts = { dismiss(); onMenuUserScripts() },
+    onMediaCapture = { onMenuMediaCapture(); refresh() },
+    onUserScripts = { onMenuUserScripts(); refresh() },
     onOpenUserScriptsSettings = { dismiss(); onMenuOpenUserScriptsSettings() },
     onBookmarks = { dismiss(); onMenuBookmarks() },
     onHistory = { dismiss(); onMenuHistory() },
-    onDesktopMode = { dismiss(); onMenuDesktopMode() },
-    onWebTheme = { dismiss(); onMenuWebTheme() },
+    onDesktopMode = { onMenuDesktopMode(); refresh() },
+    onWebTheme = { onMenuWebTheme(); refresh() },
     onSettings = { dismiss(); onMenuSettings() },
     onReaderMode = { dismiss(); onMenuReaderMode() },
     onFindInPage = { dismiss(); onMenuFindInPage() },
-    onDataSaver = { dismiss(); onMenuDataSaver() },
+    onDataSaver = { onMenuDataSaver(); refresh() },
     onOpenDataSaverSettings = { dismiss(); onMenuOpenDataSaverSettings() },
-    onQuiverGuard = { dismiss(); onMenuQuiverGuard() },
+    onQuiverGuard = {
+        val before = prefs.getBoolean("quiver_guard_enabled", false)
+        onMenuQuiverGuard()
+        if (prefs.getBoolean("quiver_guard_enabled", false) == before) dismiss() else refresh()
+    },
     onOpenQuiverGuardSettings = { dismiss(); onMenuOpenQuiverGuardSettings() },
-    onDisableQuiverGuardForSite = { dismiss(); onMenuDisableQuiverGuardForSite() },
+    onDisableQuiverGuardForSite = { onMenuDisableQuiverGuardForSite(); refresh() },
     onOpenQuiverGuardSiteSettings = { dismiss(); onMenuOpenQuiverGuardSiteSettings() },
     onOpenDesktopModeSettings = { dismiss(); onMenuOpenDesktopModeSettings() },
     onOpenWebThemeSettings = { dismiss(); onMenuOpenWebThemeSettings() },
     onOpenDataSaverSiteSettings = { dismiss(); onMenuOpenDataSaverSiteSettings() },
-    onDisableDataSaverForSite = { dismiss(); onMenuDisableDataSaverForSite() },
-    onWebsiteBlocker = { dismiss(); onMenuWebsiteBlocker() },
+    onDisableDataSaverForSite = { onMenuDisableDataSaverForSite(); refresh() },
+    onWebsiteBlocker = {
+        val before = prefs.getBoolean("website_blocker_enabled", false)
+        onMenuWebsiteBlocker()
+        if (prefs.getBoolean("website_blocker_enabled", false) == before) dismiss() else refresh()
+    },
     onOpenWebsiteBlockerSettings = { dismiss(); onMenuOpenWebsiteBlockerSettings() },
-    onToggleTabMute = { dismiss(); onMenuToggleTabMute() },
+    onToggleTabMute = { onMenuToggleTabMute(); refresh() },
     onCookiesControl = { dismiss(); onMenuCookiesControl() },
     onTranslate = { dismiss(); onMenuTranslate() },
     onOpenTranslationSettings = { dismiss(); onMenuOpenTranslationSettings() },
@@ -318,9 +330,18 @@ internal fun MenuTriggerButton(activity: MainActivity, modifier: Modifier = Modi
     val colors = LocalClintColors.current
     val configuration = LocalConfiguration.current
     val maxMenuHeight = configuration.screenHeightDp.dp * 0.9f
-    val actions = remember(activity) { activity.buildMenuActions(dismiss = { expanded = false }) }
+    var refreshCount by remember { mutableStateOf(0) }
+    val actions = remember(activity) {
+        activity.buildMenuActions(
+            dismiss = { expanded = false },
+            refresh = {
+                snapshot = activity.buildMenuSnapshot(snapshot)
+                refreshCount++
+            }
+        )
+    }
 
-    LaunchedEffect(expanded) {
+    LaunchedEffect(expanded, refreshCount) {
         if (!expanded) return@LaunchedEffect
         val url = snapshot?.url ?: return@LaunchedEffect
         val page = activity.loadMenuPageState(url)
