@@ -80,7 +80,7 @@ fun VideoPlayerSettingsPane(activity: SettingsActivity) {
                 DIALOG_SEEK -> VideoChoiceDialog(
                     title = stringResource(R.string.video_player_seek_style_title),
                     options = VideoSeekStyle.entries.map { it.key to stringResource(it.label) },
-                    defaultKey = VideoSeekStyle.SLIDER.key,
+                    defaultKey = VideoSeekStyle.THIN.key,
                     current = seekStyle,
                     hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
                     onConfirm = {
@@ -153,7 +153,7 @@ fun VideoPlayerSettingsPane(activity: SettingsActivity) {
                 SettingsRow(
                     icon = Icons.Filled.LinearScale,
                     title = stringResource(R.string.video_player_seek_style_title),
-                    summary = stringResource(VideoSeekStyle.entries.firstOrNull { it.key == seekStyle }?.label ?: R.string.video_player_seek_slider),
+                    summary = stringResource(VideoSeekStyle.entries.firstOrNull { it.key == seekStyle }?.label ?: R.string.video_player_seek_thin),
                     colors = colors,
                     onClick = { dialog = DIALOG_SEEK }
                 )

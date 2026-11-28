@@ -73,7 +73,7 @@ object VideoPlayerSettings {
 
     internal fun seekStyle(context: Context): VideoSeekStyle {
         val key = PreferenceManager.getDefaultSharedPreferences(context).getString(PREF_SEEK_STYLE, null)
-        return VideoSeekStyle.entries.firstOrNull { it.key == key } ?: VideoSeekStyle.SLIDER
+        return VideoSeekStyle.entries.firstOrNull { it.key == key } ?: VideoSeekStyle.THIN
     }
 
     fun hideDelaySeconds(context: Context): Int =

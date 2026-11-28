@@ -1,6 +1,7 @@
 package com.jhaiian.clint.browser.video
 
 import android.content.Context
+import android.content.res.Configuration
 import android.media.AudioManager
 import android.os.Build
 import androidx.compose.animation.AnimatedVisibility
@@ -410,9 +411,9 @@ private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlay
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .fillMaxWidth()
-                        .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.7f))))
+                        .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.45f))))
                         .windowInsetsPadding(WindowInsets.displayCutout)
-                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                        .padding(horizontal = 12.dp)
                 ) {
                     when (panel) {
                         VideoPanel.SPEED -> ChoiceRow(
@@ -446,6 +447,41 @@ private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlay
                             controller.selectSubtitle(it)
                         }
                         null -> Unit
+                    }
+                    // 横屏时进度条和按钮挤在底部同一行，少挡画面
+                    val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+                    val buttons: @Composable () -> Unit = {
+                        if (VideoButton.SPEED.key !in hidden) Text(
+                            stringResource(R.string.video_player_speed_value, formatRate(video.rate)),
+                            color = if (panel == VideoPanel.SPEED) activeColor else iconColor,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Medium,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(50))
+                                .clickable {
+                                    touchStamp++
+                                    panel = if (panel == VideoPanel.SPEED) null else VideoPanel.SPEED
+                                }
+                                .padding(horizontal = 12.dp, vertical = 12.dp)
+                        )
+                        if (VideoButton.FIT.key !in hidden) PlayerIcon(
+                            Icons.Filled.AspectRatio,
+                            stringResource(R.string.video_player_fit),
+                            tint = if (panel == VideoPanel.FIT) activeColor else iconColor
+                        ) {
+                            touchStamp++
+                            panel = if (panel == VideoPanel.FIT) null else VideoPanel.FIT
+                        }
+                        if (canPip) {
+                            PlayerIcon(Icons.Filled.PictureInPictureAlt, stringResource(R.string.video_player_popup)) { controller.enterPip() }
+                        }
+                        if (canBackground) {
+                            PlayerIcon(Icons.Filled.Headphones, stringResource(R.string.video_player_background)) { controller.playInBackground() }
+                        }
+                        if (canRotate) PlayerIcon(Icons.Filled.ScreenRotation, stringResource(R.string.video_player_rotate)) {
+                            touchStamp++
+                            controller.toggleRotation()
+                        }
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         val position = scrubMs ?: video.positionMs
@@ -482,43 +518,14 @@ private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlay
                             )
                             Spacer(Modifier.weight(1f))
                         }
+                        if (landscape) buttons()
                     }
-                    Row(
+                    if (!landscape) Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.End,
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        if (VideoButton.SPEED.key !in hidden) Text(
-                            stringResource(R.string.video_player_speed_value, formatRate(video.rate)),
-                            color = if (panel == VideoPanel.SPEED) activeColor else iconColor,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Medium,
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(50))
-                                .clickable {
-                                    touchStamp++
-                                    panel = if (panel == VideoPanel.SPEED) null else VideoPanel.SPEED
-                                }
-                                .padding(horizontal = 12.dp, vertical = 12.dp)
-                        )
-                        if (VideoButton.FIT.key !in hidden) PlayerIcon(
-                            Icons.Filled.AspectRatio,
-                            stringResource(R.string.video_player_fit),
-                            tint = if (panel == VideoPanel.FIT) activeColor else iconColor
-                        ) {
-                            touchStamp++
-                            panel = if (panel == VideoPanel.FIT) null else VideoPanel.FIT
-                        }
-                        if (canPip) {
-                            PlayerIcon(Icons.Filled.PictureInPictureAlt, stringResource(R.string.video_player_popup)) { controller.enterPip() }
-                        }
-                        if (canBackground) {
-                            PlayerIcon(Icons.Filled.Headphones, stringResource(R.string.video_player_background)) { controller.playInBackground() }
-                        }
-                        if (canRotate) PlayerIcon(Icons.Filled.ScreenRotation, stringResource(R.string.video_player_rotate)) {
-                            touchStamp++
-                            controller.toggleRotation()
-                        }
+                        buttons()
                     }
                 }
             }
