@@ -38,20 +38,6 @@ internal fun MainActivity.showDownloadDialog(
     ) {
         return
     }
-    // 默认下载器 = 同一应用里的 MDM。MEGA 和 blob/data 链接仍由浏览器处理。
-    if (downloadManagerApp == DownloadSettingsKeys.DEFAULT_DOWNLOAD_MANAGER &&
-        (url.startsWith("http://") || url.startsWith("https://")) &&
-        com.jhaiian.clint.downloads.mega.MegaLink.parse(url) == null
-    ) {
-        val handoff = Intent()
-            .setClassName(packageName, "com.misterdownloadmanager.android.BrowserDownloadActivity")
-            .putExtra("url", url)
-            .putExtra("name", filename)
-            .putExtra("referer", referer)
-            .putExtra("cookies", cookies)
-            .putExtra("userAgent", userAgent)
-        if (runCatching { startActivity(handoff) }.isSuccess) return
-    }
     com.jhaiian.clint.downloads.mega.MegaLink.parse(url)?.let { link ->
         showMegaDownload(link, userAgent)
         return

@@ -372,7 +372,7 @@
     <string name="download_manager_title">Gerenciador de downloads</string>
     <string name="download_manager_summary">Escolha qual app vai cuidar dos novos downloads</string>
     <string name="download_manager_dialog_title">Escolher gerenciador de downloads</string>
-    <string name="download_manager_option_clint">MDM</string>
+    <string name="download_manager_option_clint">Clint (padrão)</string>
     <string name="download_manager_option_1dm">1DM</string>
     <string name="download_manager_option_1dm_plus">1DM+</string>
     <string name="download_manager_option_1dm_lite">1DM Lite</string>

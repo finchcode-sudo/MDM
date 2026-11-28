@@ -369,7 +369,7 @@
     <string name="download_manager_title">Trình quản lý tải xuống</string>
     <string name="download_manager_summary">Chọn ứng dụng xử lý các lượt tải xuống mới</string>
     <string name="download_manager_dialog_title">Chọn trình quản lý tải xuống</string>
-    <string name="download_manager_option_clint">MDM</string>
+    <string name="download_manager_option_clint">Clint (Mặc định)</string>
     <string name="download_manager_option_1dm">1DM</string>
     <string name="download_manager_option_1dm_plus">1DM+</string>
     <string name="download_manager_option_1dm_lite">1DM Lite</string>
