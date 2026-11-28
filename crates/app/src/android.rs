@@ -432,8 +432,20 @@ pub fn download_given(
     user_agent: String,
 ) {
     let some = |s: String| (!s.is_empty()).then_some(s);
+    // A stream's playlist goes to the Download video window, as the browser extension's does:
+    // as a plain address only the playlist file itself would be saved.
+    let stream = url::Url::parse(&url).is_ok_and(|u| {
+        let path = u.path().to_ascii_lowercase();
+        path.ends_with(".m3u8") || path.ends_with(".mpd")
+    });
+    let (url, video_page) = if stream {
+        (String::new(), url)
+    } else {
+        (url, String::new())
+    };
     hand(mdm_ipc::Command {
         url: some(url),
+        video_page: some(video_page),
         name: some(name),
         referer: some(referer),
         cookies: some(cookies),
