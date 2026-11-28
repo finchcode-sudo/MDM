@@ -31,9 +31,29 @@ jobs:
           rustup target add aarch64-linux-android
           cargo install cargo-ndk --locked
 
+      # 编译机器两次在最后阶段被关闭，怀疑内存不够：加交换空间
+      - name: Add swap
+        run: |
+          sudo fallocate -l 8G /mnt/mdm-swap
+          sudo chmod 600 /mnt/mdm-swap
+          sudo mkswap /mnt/mdm-swap
+          sudo swapon /mnt/mdm-swap
+          free -h
+          df -h / /mnt
+
       - name: Build APK (arm64)
         working-directory: android
-        run: ./gradlew assembleDebug --no-daemon -Pmdm.abis=arm64-v8a
+        env:
+          # 只影响这里的云端编译：用更省内存的 Rust 优化设置
+          CARGO_PROFILE_RELEASE_LTO: thin
+          CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
+          CARGO_PROFILE_RELEASE_DEBUG: "0"
+        run: |
+          # 每 30 秒记一次内存和磁盘，再失败时日志里有依据
+          while true; do free -h; df -h / | tail -1; sleep 30; done &
+          monitor=$!
+          trap 'kill $monitor' EXIT
+          ./gradlew assembleDebug --no-daemon -Pmdm.abis=arm64-v8a
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
