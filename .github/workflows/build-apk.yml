@@ -14,8 +14,7 @@ jobs:
       # anefzaoui/misterdownloadmanager PR #2054 (Android app), pinned commit
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          repository: anefzaoui/misterdownloadmanager
-          ref: 01f6c32d6a10a065f29bcfe53410204c21de069b
+          ref: android-2054
           persist-credentials: false
 
       - name: Android SDK and NDK
