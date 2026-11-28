@@ -73,15 +73,11 @@
             android:label="MDM 浏览器"
             android:icon="@mipmap/clint_ic_launcher"
             android:taskAffinity="com.jhaiian.clint.browser"
-            android:exported="true"
+            android:exported="false"
             android:launchMode="singleTask"
             android:supportsPictureInPicture="true"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode"
             android:windowSoftInputMode="stateHidden">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
         </activity>
 
         <activity

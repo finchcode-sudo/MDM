@@ -271,6 +271,10 @@ object Opener {
 
     fun open(context: Context, kind: String, target: String) {
         val intent = when (kind) {
+            // The built-in browser, in a task of its own (its tabs stay while a download shows).
+            "browser" -> Intent()
+                .setClassName(context.packageName, "com.jhaiian.clint.browser.MainActivity")
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             "url" -> Intent(Intent.ACTION_VIEW, Uri.parse(target))
             "folder" -> Intent(DownloadManager.ACTION_VIEW_DOWNLOADS)
             "view", "chooser" -> {

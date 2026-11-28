@@ -418,6 +418,7 @@ impl App {
         let more_at =
             egui::Rect::from_min_size(pos2(top.max.x - side, top.min.y), egui::vec2(side, side));
         let all_at = more_at.translate(egui::vec2(-side, 0.0));
+        let browser_at = all_at.translate(egui::vec2(-side, 0.0));
         let picked_n = self.selection.ids().len() as u64;
         // Search: the file names that have what is typed (the desktop's File Name filter).
         let mut searching = !picking
@@ -475,7 +476,9 @@ impl App {
             );
             set_name_filter(&mut self.list, &query);
         } else {
-            let title_room = all_at.min.x - PAD - tx;
+            // (The globe stands left of search, out of selection mode.)
+            let first_button = if picking { all_at } else { browser_at };
+            let title_room = first_button.min.x - PAD - tx;
             let title = elide(ui, &title, font_bold(18.0), title_room);
             lead_text(
                 ui,
@@ -490,6 +493,10 @@ impl App {
         }
         // Out of selection and search: search and sort (the desktop's Arrange files).
         if !picking && !searching {
+            if bar_button(ui, browser_at, "phone-browser", Glyph::Globe) {
+                // The built-in browser (the Android side's `Opener`).
+                crate::launch::open_browser();
+            }
             if bar_button(ui, all_at, "phone-search", Glyph::Search) {
                 searching = true;
                 ctx.data_mut(|d| d.insert_temp(search_id().with("focus"), true));
@@ -1481,6 +1488,8 @@ enum Glyph {
     SelectAll,
     /// A magnifying glass: search the list.
     Search,
+    /// A globe: the built-in browser.
+    Globe,
     /// Three lines, shorter and shorter: sort the list (Arrange files).
     Sort,
 }
@@ -1538,6 +1547,26 @@ fn bar_button(
             let stroke = egui::Stroke::new(2.0, ink);
             p.circle_stroke(c + egui::vec2(-2.0, -2.0), 6.5, stroke);
             p.line_segment([c + egui::vec2(3.0, 3.0), c + egui::vec2(8.0, 8.0)], stroke);
+        }
+        Glyph::Globe => {
+            let stroke = egui::Stroke::new(1.8, ink);
+            let r = 9.5;
+            p.circle_stroke(c, r, stroke);
+            // The equator, and the two parallels as far as the rim.
+            for (dy, half) in [(0.0, r), (-4.8, 8.2), (4.8, 8.2)] {
+                p.line_segment(
+                    [c + egui::vec2(-half, dy), c + egui::vec2(half, dy)],
+                    stroke,
+                );
+            }
+            // A meridian each side of the middle: an ellipse.
+            let meridian: Vec<_> = (0..32u8)
+                .map(|i| {
+                    let a = f32::from(i) / 32.0 * std::f32::consts::TAU;
+                    c + egui::vec2(4.4 * a.cos(), r * a.sin())
+                })
+                .collect();
+            p.add(egui::Shape::closed_line(meridian, stroke));
         }
         Glyph::Sort => {
             let stroke = egui::Stroke::new(2.0, ink);

@@ -61,6 +61,16 @@ pub fn open(target: impl AsRef<OsStr>) {
     });
 }
 
+/// Open the app's built-in browser (the phone layout's globe). Only Android has one.
+pub fn open_browser() {
+    #[cfg(target_os = "android")]
+    spawn("browser", || {
+        if let Err(e) = crate::android::open_with_system("browser", "") {
+            tracing::warn!("the built-in browser: {e}");
+        }
+    });
+}
+
 /// Open a web page in the browser (a service's sign-in, a site's page the download needs, #701).
 /// Never in an off-screen test run (MDM_OFFSCREEN), whose clicks come from scripts, not from a
 /// person at the browser: its log says what would have opened.
