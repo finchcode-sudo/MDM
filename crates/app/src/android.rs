@@ -50,6 +50,16 @@ pub trait Host: Send + Sync + 'static {
     /// figures) and those just completed, with the words their notifications need (phone.rs
     /// `Notice`, [`Notices`]).
     fn downloads(&self, json: &str);
+    /// The built-in browser's own downloads, as JSON, for the home screen to show.
+    fn browser_downloads(&self) -> Option<String> {
+        None
+    }
+}
+
+/// [`Host::browser_downloads`].
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
+pub fn browser_downloads() -> Option<String> {
+    host()?.browser_downloads()
 }
 
 /// The clipboard's text ([`Host::clipboard`]), as lib.rs `clipboard_text` reads it elsewhere.

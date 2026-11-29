@@ -90,6 +90,7 @@ object Platform {
                 "err:the locks were refused"
             }
             "clipboard" -> clipboard(a.orEmpty(), b)
+            "browserDownloads" -> "ok:" + com.jhaiian.clint.downloads.MdmHomeBridge.json(app)
             "downloads" -> {
                 Downloads.update(app, a.orEmpty())
                 "ok:"
@@ -274,6 +275,9 @@ object Opener {
             // The built-in browser, in a task of its own (its tabs stay while a download shows).
             "browser" -> Intent()
                 .setClassName(context.packageName, "com.jhaiian.clint.browser.MainActivity")
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            "browserDownloads" -> Intent()
+                .setClassName(context.packageName, "com.jhaiian.clint.downloads.DownloadsActivity")
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             "url" -> Intent(Intent.ACTION_VIEW, Uri.parse(target))
             "folder" -> Intent(DownloadManager.ACTION_VIEW_DOWNLOADS)

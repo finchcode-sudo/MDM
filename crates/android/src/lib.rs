@@ -288,6 +288,10 @@ impl mdm_app::android::Host for JavaHost {
         self.call("clipboard", [Some(op), text, None, None])
     }
 
+    fn browser_downloads(&self) -> Option<String> {
+        self.call("browserDownloads", [None; 4]).ok().flatten()
+    }
+
     fn status(&self, line: &str, stop: &str) {
         if let Err(e) = self.call("status", [Some(line), Some(stop), None, None]) {
             log::warn!("the downloads' notification: {e}");

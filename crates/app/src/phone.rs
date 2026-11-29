@@ -17,6 +17,104 @@ const BAR_H: f32 = 56.0;
 const ROW_H: f32 = 80.0;
 /// The home screen's summary and its views' chips, under the top bar ([`App::home_header`]).
 const HEADER_H: f32 = 116.0;
+/// One of the built-in browser's own downloads (`MdmHomeBridge.json`), shown on the home
+/// screen with MDM's: the browser runs it; a tap opens the browser's downloads page.
+#[derive(Clone, serde::Deserialize)]
+struct BrowserRow {
+    name: String,
+    status: String,
+    complete: bool,
+    running: bool,
+    fraction: Option<f64>,
+    downloaded: u64,
+    size: Option<u64>,
+    speed: u64,
+}
+
+/// The browser's downloads, asked for again every half second.
+fn browser_rows(ctx: &egui::Context) -> Arc<Vec<BrowserRow>> {
+    let key = egui::Id::unique("phone-browser-downloads");
+    let now = ctx.input(|i| i.time);
+    let kept = ctx.data(|d| d.get_temp::<(f64, Arc<Vec<BrowserRow>>)>(key));
+    if let Some((at, rows)) = &kept
+        && now - at < 0.5
+    {
+        return rows.clone();
+    }
+    #[cfg(target_os = "android")]
+    let json = crate::android::browser_downloads();
+    #[cfg(not(target_os = "android"))]
+    let json: Option<String> = None;
+    let rows: Arc<Vec<BrowserRow>> = Arc::new(
+        json.and_then(|j| serde_json::from_str(&j).ok())
+            .unwrap_or_default(),
+    );
+    ctx.data_mut(|d| d.insert_temp(key, (now, rows.clone())));
+    rows
+}
+
+/// One of the browser's downloads as a row of the list: its name, progress and what it is doing.
+fn browser_row(ui: &mut Ui, width: f32, row: &BrowserRow, icons: &mut chrome::ShellIcons) -> bool {
+    let (screen, r) = ui.allocate_exact_size(egui::vec2(width, ROW_H), egui::Sense::click());
+    let at = winui::rect(screen);
+    ripple(ui, screen, &r);
+    let ext = row
+        .name
+        .rsplit_once('.')
+        .map_or_else(String::new, |(_, e)| e.to_ascii_lowercase());
+    icons.paint(
+        ui,
+        chrome::IconKey::ExtLarge(ext),
+        pos2(at.min.x + PAD, at.min.y + 12.0),
+    );
+    let text_x = PAD + 32.0 + 14.0;
+    let text_w = width - text_x - PAD;
+    let name = elide(ui, &row.name, font(16.0), text_w);
+    lead_text(
+        ui,
+        pos2(at.min.x + text_x, at.min.y + 22.0),
+        &name,
+        font(16.0),
+        colors().text,
+    );
+    let mut figures = Vec::new();
+    let size = row.size.unwrap_or(row.downloaded);
+    if size > 0 {
+        figures.push(model::size_list(size));
+    }
+    if row.speed > 0 {
+        figures.push(model::rate(row.speed as f64));
+    }
+    status_line(
+        ui,
+        pos2(
+            at.min.x + text_x,
+            at.min.y + if row.complete { 50.0 } else { 62.0 },
+        ),
+        text_w,
+        &row.status,
+        if row.running {
+            colors().status_value
+        } else {
+            colors().muted
+        },
+        &figures.join("  ·  "),
+    );
+    if let Some(done) = row.fraction.filter(|_| !row.complete) {
+        let bar = egui::Rect::from_min_size(
+            pos2(at.min.x + text_x, at.min.y + 37.0),
+            egui::vec2(text_w, 9.0),
+        );
+        winui::meter(ui.painter(), winui::rect(bar), done.clamp(0.0, 1.0) as f32);
+    }
+    ui.painter().hline(
+        winui::rect(at.with_min_x(at.min.x + text_x)).x_range(),
+        screen.max.y - 0.5,
+        egui::Stroke::new(1.0, colors().list_grid),
+    );
+    r.clicked()
+}
+
 /// The space around the bars' and rows' contents.
 const PAD: f32 = 16.0;
 
@@ -321,7 +419,16 @@ impl App {
             pos2(full.min.x, header.max.y),
             pos2(full.max.x, bottom.min.y),
         );
-        if let Some(view) = self.home_header(ui, header) {
+        let browser = browser_rows(&ctx);
+        // The browser's downloads move on without a touch here.
+        ctx.request_repaint_after(std::time::Duration::from_millis(
+            if browser.iter().any(|b| b.running) {
+                500
+            } else {
+                2000
+            },
+        ));
+        if let Some(view) = self.home_header(ui, header, &browser) {
             self.view = view;
         }
 
@@ -353,15 +460,34 @@ impl App {
                 _ => RowState::Done,
             })
             .collect();
+        // The browser's downloads this view shows (not while picking MDM's), by the search too.
+        let query = match self.list.filters.first() {
+            Some(Some(list::Filter::Text(t))) => t.to_lowercase(),
+            _ => String::new(),
+        };
+        let from_browser: Vec<&BrowserRow> = browser
+            .iter()
+            .filter(|b| match self.view {
+                View::All => true,
+                View::Unfinished(None) => !b.complete,
+                View::Finished(None) => b.complete,
+                _ => false,
+            })
+            .filter(|b| !picking && b.name.to_lowercase().contains(&query))
+            .collect();
         let mut list = ui.new_child(egui::UiBuilder::new().max_rect(body));
         let picked = phone_list(
             &mut list,
+            &from_browser,
             &rows,
             &selected,
             picking,
             &states,
             &mut self.icons,
         );
+        if picked.browser {
+            crate::launch::open_browser_downloads();
+        }
         if let Some((i, held)) = picked.tapped {
             if picking {
                 // A tap (or a long press) adds the row or takes it away.
@@ -400,6 +526,7 @@ impl App {
             self.selection.apply(crate::selection::Pick::Clear, &ids);
         }
         if ids.is_empty()
+            && from_browser.is_empty()
             && let Some(cmd) = self.empty_state(ui, winui::rect(body))
         {
             chosen = Some((cmd, None));
@@ -674,13 +801,18 @@ impl App {
     /// how many run and how far they are, as the desktop's status bar and tray tip say it; or
     /// how many there are), then chips for All, Unfinished and Finished with their counts. The
     /// view a chip asks for.
-    fn home_header(&mut self, ui: &mut Ui, at: egui::Rect) -> Option<View> {
+    fn home_header(&mut self, ui: &mut Ui, at: egui::Rect, browser: &[BrowserRow]) -> Option<View> {
         let live: Vec<&Item> = self.items.iter().filter(|i| i.live.is_some()).collect();
-        let speed: f64 = live.iter().map(|i| i.rate()).sum();
+        let web: Vec<&BrowserRow> = browser.iter().filter(|b| b.running).collect();
+        let running = live.len() + web.len();
+        let speed: f64 = live.iter().map(|i| i.rate()).sum::<f64>()
+            + web.iter().map(|b| b.speed as f64).sum::<f64>();
         let (got, of) = live
             .iter()
             .filter_map(|i| i.size.map(|s| (i.downloaded, s)))
+            .chain(web.iter().filter_map(|b| b.size.map(|s| (b.downloaded, s))))
             .fold((0u64, 0u64), |(a, b), (d, s)| (a + d, b + s));
+        let total = self.items.len() + browser.len();
         let card = egui::Rect::from_min_size(
             pos2(at.min.x + 12.0, at.min.y + 10.0),
             egui::vec2(at.width() - 24.0, 58.0),
@@ -694,16 +826,16 @@ impl App {
             egui::Stroke::new(1.0, colors().toolbar_line),
             egui::StrokeKind::Inside,
         );
-        let (big, small) = if live.is_empty() {
+        let (big, small) = if running == 0 {
             (
-                crate::i18n::tn(self.items.len() as u64, "{n} download", "{n} downloads"),
+                crate::i18n::tn(total as u64, "{n} download", "{n} downloads"),
                 None,
             )
         } else {
             (
                 model::rate(speed),
                 Some(crate::i18n::tn(
-                    live.len() as u64,
+                    running as u64,
                     "{n} downloading",
                     "{n} downloading",
                 )),
@@ -727,7 +859,7 @@ impl App {
             );
         }
         // How far the running ones are together: a ring with its percent.
-        if of > 0 && !live.is_empty() {
+        if of > 0 && running > 0 {
             let frac = (got as f64 / of as f64).clamp(0.0, 1.0);
             let shown =
                 ui.ctx()
@@ -751,10 +883,11 @@ impl App {
             .items
             .iter()
             .filter(|i| i.status == model::Status::Complete)
-            .count();
+            .count()
+            + browser.iter().filter(|b| b.complete).count();
         let counts = [
-            ("All Downloads", self.items.len()),
-            ("Unfinished", self.items.len() - finished),
+            ("All Downloads", total),
+            ("Unfinished", total - finished),
             ("Finished", finished),
         ];
         let rows = self.tree_rows();
@@ -1045,6 +1178,8 @@ impl App {
 /// What a touch on the list asked for.
 #[derive(Default)]
 struct ListTouch {
+    /// One of the browser's downloads tapped.
+    browser: bool,
     /// A row tapped: its index, and whether it was held (a long press).
     tapped: Option<(usize, bool)>,
     /// A row's menu asked for (its ⋮, a right-click in the desktop's preview), where.
@@ -1090,6 +1225,7 @@ fn picking_id() -> egui::Id {
 /// check circle takes the icon's place and the picked rows are tinted.
 fn phone_list(
     ui: &mut Ui,
+    from_browser: &[&BrowserRow],
     rows: &[list::Row],
     selected: &[bool],
     picking: bool,
@@ -1101,8 +1237,13 @@ fn phone_list(
     egui::ScrollArea::vertical()
         .id_salt("phone-list")
         .auto_shrink([false, false])
-        .show_rows(ui, ROW_H, rows.len(), |ui, range| {
+        .show_rows(ui, ROW_H, from_browser.len() + rows.len(), |ui, range| {
             for i in range {
+                // The browser's first, then MDM's (`i` from here on: MDM's own index).
+                let Some(i) = i.checked_sub(from_browser.len()) else {
+                    touch.browser |= browser_row(ui, width, from_browser[i], icons);
+                    continue;
+                };
                 let row = &rows[i];
                 let (screen, r) =
                     ui.allocate_exact_size(egui::vec2(width, ROW_H), egui::Sense::click());
