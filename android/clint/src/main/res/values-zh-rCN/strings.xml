@@ -2349,6 +2349,7 @@
     <string name="profiles_unsupported_title">请更新 WebView</string>
     <string name="profiles_unsupported_message">身份组功能需要更新版本的 Android System WebView。请在 Google Play 中更新后使用。</string>
     <string name="profiles_switch">切换身份组</string>
+    <string name="menu_return_to_mdm">返回 MDM</string>
     <string name="profiles_picker_title">选择身份组</string>
     <string name="profiles_picker_manage">管理</string>
     <string name="profiles_active_label">使用中</string>

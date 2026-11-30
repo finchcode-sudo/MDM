@@ -9,7 +9,7 @@ import androidx.compose.material.icons.automirrored.filled.ChromeReaderMode
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.automirrored.filled.AddToHomeScreen
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.Code
@@ -140,7 +140,7 @@ data class BrowserMenuLayout(
 fun CustomizableMenuItem.icon(): ImageVector = when (this) {
     CustomizableMenuItem.NEW_TAB -> Icons.Filled.Add
     CustomizableMenuItem.NEW_INCOGNITO_TAB -> Icons.Filled.VisibilityOff
-    CustomizableMenuItem.NEW_PROFILE_TAB -> Icons.Filled.AccountCircle
+    CustomizableMenuItem.NEW_PROFILE_TAB -> Icons.AutoMirrored.Filled.ExitToApp
     CustomizableMenuItem.SHARE -> Icons.Filled.Share
     CustomizableMenuItem.OPEN_IN_APP -> Icons.AutoMirrored.Filled.OpenInNew
     CustomizableMenuItem.CREATE_SHORTCUT -> Icons.AutoMirrored.Filled.AddToHomeScreen
@@ -167,7 +167,7 @@ fun CustomizableMenuItem.icon(): ImageVector = when (this) {
 fun CustomizableMenuItem.titleRes(): Int = when (this) {
     CustomizableMenuItem.NEW_TAB -> R.string.new_tab
     CustomizableMenuItem.NEW_INCOGNITO_TAB -> R.string.new_incognito_tab
-    CustomizableMenuItem.NEW_PROFILE_TAB -> R.string.profiles_switch
+    CustomizableMenuItem.NEW_PROFILE_TAB -> R.string.menu_return_to_mdm
     CustomizableMenuItem.SHARE -> R.string.share_url
     CustomizableMenuItem.OPEN_IN_APP -> R.string.menu_open_in_app
     CustomizableMenuItem.CREATE_SHORTCUT -> R.string.menu_create_shortcut

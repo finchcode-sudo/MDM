@@ -797,6 +797,15 @@ class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActivity,
     fun onMenuOpenProfiles() {
         startActivity(android.content.Intent(this, com.jhaiian.clint.profiles.ProfilesActivity::class.java))
     }
+    /** 回到 MDM 主页面。MDM 的界面在 app 模块里，这个模块引用不到，只能按类名打开。 */
+    fun onMenuReturnToMdm() {
+        startActivity(
+            android.content.Intent()
+                .setClassName(packageName, "com.misterdownloadmanager.android.MainActivity")
+                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
+    }
+
     fun onMenuNewProfileTab() {
         if (com.jhaiian.clint.profiles.ProfileRepository.all(this).isEmpty()) {
             startActivity(android.content.Intent(this, com.jhaiian.clint.profiles.ProfilesActivity::class.java))

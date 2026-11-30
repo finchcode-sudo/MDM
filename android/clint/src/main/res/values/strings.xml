@@ -2469,6 +2469,7 @@
     <string name="profiles_unsupported_title">Update WebView</string>
     <string name="profiles_unsupported_message">Profiles need a newer version of Android System WebView. Update it in Google Play to use this feature.</string>
     <string name="profiles_switch">Switch profile</string>
+    <string name="menu_return_to_mdm">Back to MDM</string>
     <string name="profiles_picker_title">Switch profile</string>
     <string name="profiles_picker_manage">Manage</string>
     <string name="profiles_active_label">Active</string>

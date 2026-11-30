@@ -276,7 +276,7 @@ internal fun MainActivity.buildMenuActions(
     onToggleBookmark = { dismiss(); onMenuToggleBookmark() },
     onNewTab = { dismiss(); onMenuNewTab() },
     onIncognito = { dismiss(); onMenuIncognito() },
-    onNewProfileTab = { dismiss(); onMenuNewProfileTab() },
+    onNewProfileTab = { dismiss(); onMenuReturnToMdm() },
     onOpenProfiles = { dismiss(); onMenuOpenProfiles() },
     onShare = { dismiss(); onMenuShare() },
     onOpenInApp = { dismiss(); onMenuOpenInApp() },
@@ -515,9 +515,8 @@ private fun menuEntryFor(
     return when (item) {
         CustomizableMenuItem.NEW_TAB -> MenuEntryUi(item, item.icon(), label, onClick = actions.onNewTab)
         CustomizableMenuItem.NEW_INCOGNITO_TAB -> MenuEntryUi(item, item.icon(), label, onClick = actions.onIncognito)
-        CustomizableMenuItem.NEW_PROFILE_TAB -> if (com.jhaiian.clint.profiles.WebProfiles.isSupported()) {
-            MenuEntryUi(item, item.icon(), label, onClick = actions.onNewProfileTab, onLongClick = actions.onOpenProfiles)
-        } else null
+        // 这一格原来是“切换身份组”，现在是返回 MDM 主页面（保留原来的位置和排序设置）。
+        CustomizableMenuItem.NEW_PROFILE_TAB -> MenuEntryUi(item, item.icon(), label, onClick = actions.onNewProfileTab)
         CustomizableMenuItem.SHARE -> MenuEntryUi(item, item.icon(), label, enabled = snapshot.isWebPage, onClick = actions.onShare)
         CustomizableMenuItem.OPEN_IN_APP -> MenuEntryUi(
             item, item.icon(), snapshot.page.openInAppLabel ?: label,
