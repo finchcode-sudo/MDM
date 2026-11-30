@@ -409,7 +409,9 @@ fun pickSoleSubtitle(media: DetectedMedia, all: List<DetectedMedia>): DetectedMe
 
 fun suggestMediaCaptureFilename(media: DetectedMedia, pageTitle: String, containerExtension: String? = null): String {
     val fromUrl = runCatching { Uri.parse(media.url).lastPathSegment }.getOrNull()
-    if (!fromUrl.isNullOrBlank() && fromUrl.contains('.') && !fromUrl.endsWith(".m3u8") && !fromUrl.endsWith(".mpd")) {
+    // 流媒体的网址指向播放列表（有的网站叫 index.txt），它的名字不能当视频文件名。
+    val isStream = isMediaCaptureManifestBased(media) || (media.kind == MediaKind.SUBTITLE && media.isHlsPlaylist)
+    if (!isStream && !fromUrl.isNullOrBlank() && fromUrl.contains('.') && !fromUrl.endsWith(".m3u8") && !fromUrl.endsWith(".mpd")) {
         return fromUrl
     }
     val ext = when {
