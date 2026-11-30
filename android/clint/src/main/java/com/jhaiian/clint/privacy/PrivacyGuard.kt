@@ -92,7 +92,8 @@ object PrivacyGuard {
             if (activity is AppLockActivity) lockVisible = false
             if (aliveCount <= 0) {
                 aliveCount = 0
-                if (activity.isFinishing) onExit(activity)
+                // MDM 的桌面图标入口一打开就关掉自己，那不是用户退出。
+                if (activity.isFinishing && !activity.javaClass.name.endsWith(".LauncherActivity")) onExit(activity)
             }
         }
     }

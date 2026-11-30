@@ -31,6 +31,16 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Mdm">
 
+        <!-- 桌面图标：只负责打开或带回 MDM 的窗口，不清掉上面的浏览器页面（LauncherActivity.kt）。 -->
+        <activity
+            android:name=".LauncherActivity"
+            android:exported="true"
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
         <!-- MDM's own interface (egui) draws in this activity; libmdm.so runs it (crates/android).
              Configuration changes reach the app instead of starting the activity again: its list
              and downloads stay as they are when the phone turns or the keyboard opens. -->
@@ -43,10 +53,6 @@
             <meta-data
                 android:name="android.app.lib_name"
                 android:value="mdm" />
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
             <!-- Share a link (a page's address, a text with links) to MDM. -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />

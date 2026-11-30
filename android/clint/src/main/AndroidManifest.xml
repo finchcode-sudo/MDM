@@ -72,7 +72,6 @@
             android:name=".browser.MainActivity"
             android:label="MDM 浏览器"
             android:icon="@mipmap/clint_ic_launcher"
-            android:taskAffinity="com.jhaiian.clint.browser"
             android:exported="false"
             android:launchMode="singleTask"
             android:supportsPictureInPicture="true"

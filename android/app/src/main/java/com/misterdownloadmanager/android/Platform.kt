@@ -272,7 +272,7 @@ object Opener {
 
     fun open(context: Context, kind: String, target: String) {
         val intent = when (kind) {
-            // The built-in browser, in a task of its own (its tabs stay while a download shows).
+            // The built-in browser, in MDM's own task: one card in Recents; Back returns to MDM.
             "browser" -> Intent()
                 .setClassName(context.packageName, "com.jhaiian.clint.browser.MainActivity")
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
