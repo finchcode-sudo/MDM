@@ -2920,4 +2920,6 @@
     <string name="accessibility_color_filter_black_white_desc">Only black and white for the strongest contrast</string>
     <string name="accessibility_color_filter_monochrome">Monochrome</string>
     <string name="accessibility_color_filter_monochrome_desc">Shades of a single color that matches your theme</string>
+    <string name="menu_block_redirect">Block cross-site redirects</string>
+    <string name="redirect_blocked_message">Blocked a jump to %1$s</string>
 </resources>

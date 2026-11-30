@@ -22,6 +22,7 @@ import com.jhaiian.clint.R
 import com.jhaiian.clint.browser.dialogs.HttpAuthRequest
 import com.jhaiian.clint.browser.dialogs.HttpsOnlyRequest
 import com.jhaiian.clint.browser.dialogs.SslWarningRequest
+import com.jhaiian.clint.browser.delegates.showRedirectBlocked
 import com.jhaiian.clint.blocker.engine.WebsiteBlockerEngine
 import com.jhaiian.clint.blocker.engine.WebsiteBlockerWebIntegration
 import com.jhaiian.clint.mediacapture.MediaCaptureDetector
@@ -32,6 +33,8 @@ import com.jhaiian.clint.settings.sitepermissions.SitePermissionDatabase
 import com.jhaiian.clint.settings.sitepermissions.SitePermissionManager
 import com.jhaiian.clint.ui.findActivity
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+
+const val PREF_BLOCK_CROSS_SITE_REDIRECT = "block_cross_site_redirect"
 
 class ClintWebViewClient(
     private val prefs: SharedPreferences,
@@ -136,6 +139,7 @@ class ClintWebViewClient(
     override fun onPageFinished(view: WebView, url: String) {
         if (url.startsWith("https://", ignoreCase = true)) Uri.parse(url).host?.lowercase()?.let { upgradedHostOrigins.remove(it) }
         super.onPageFinished(view, url)
+        (view as? ClintWebView)?.userNavigation = false
         cachedPageUrl = url
         DataSaverCacheMode.reset(view, isIncognito())
         MediaCaptureStore.updatePageUrl(getTabId(), url)
@@ -167,6 +171,8 @@ class ClintWebViewClient(
             return handleCustomScheme(view, uri)
         }
 
+        if (request.isForMainFrame && blockCrossSiteJump(view, uri, request.isRedirect)) return true
+
         if (request.isForMainFrame && request.method.equals("GET", ignoreCase = true)) {
             DataSaverCacheMode.prepare(view.context.applicationContext, prefs, view, uri.toString(), isIncognito())
         }
@@ -176,7 +182,7 @@ class ClintWebViewClient(
             val upgraded = upgradeForHttpsOnly(original)
             if (upgraded != original) {
                 val headers = getDesktopHeaders()
-                if (headers != null) view.loadUrl(upgraded, headers) else view.loadUrl(upgraded)
+                loadFromPage(view, upgraded, headers)
                 return true
             }
         }
@@ -188,7 +194,7 @@ class ClintWebViewClient(
             val cleaned = com.jhaiian.clint.privacy.TrackingParams.strip(original)
             if (cleaned != original) {
                 val headers = getDesktopHeaders()
-                if (headers != null) view.loadUrl(cleaned, headers) else view.loadUrl(cleaned)
+                loadFromPage(view, cleaned, headers)
                 return true
             }
         }
@@ -197,7 +203,7 @@ class ClintWebViewClient(
             val rewritten = quiverGuardRewrite(view, uri.toString())
             if (rewritten != null) {
                 val headers = getDesktopHeaders()
-                if (headers != null) view.loadUrl(rewritten, headers) else view.loadUrl(rewritten)
+                loadFromPage(view, rewritten, headers)
                 return true
             }
         }
@@ -213,12 +219,39 @@ class ClintWebViewClient(
             val headers = getDesktopHeaders()
             if (headers != null) {
                 pendingHeaderLoad = uriStr
-                view.loadUrl(uriStr, headers)
+                loadFromPage(view, uriStr, headers)
                 return true
             }
         }
 
         return false
+    }
+
+    private fun loadFromPage(view: WebView, url: String, headers: Map<String, String>?) {
+        val web = view as? ClintWebView
+        val before = web?.userNavigation == true
+        if (headers != null) view.loadUrl(url, headers) else view.loadUrl(url)
+        web?.userNavigation = before
+    }
+
+    /** 开了“拦截跨站跳转”时，拦下标签页里跳到其他网站的请求，在底部提示，用户点“打开”才过去。 */
+    private fun blockCrossSiteJump(view: WebView, target: Uri, isRedirect: Boolean): Boolean {
+        val web = view as? ClintWebView ?: return false
+        if (!isRedirect) web.userNavigation = false else if (web.userNavigation) return false
+        if (!prefs.getBoolean(PREF_BLOCK_CROSS_SITE_REDIRECT, false)) return false
+        if (isSameSite(view.url, target.toString())) return false
+        val activity = view.context.findActivity() as? com.jhaiian.clint.browser.MainActivity ?: return false
+        if (activity.tabManager.tabs.none { it.webView === web }) return false
+        if (isActive()) activity.showRedirectBlocked(target.toString(), web)
+        return true
+    }
+
+    /** 主域名相同就算同一网站（www. 和 m. 之间放行）。空白页、浏览器主页上的跳转也放行。 */
+    private fun isSameSite(from: String?, to: String): Boolean {
+        val source = from?.toHttpUrlOrNull() ?: return true
+        if (source.host == CLINT_HOME_HOST) return true
+        val target = to.toHttpUrlOrNull() ?: return true
+        return (source.topPrivateDomain() ?: source.host) == (target.topPrivateDomain() ?: target.host)
     }
 
     private fun resolveOpenInAppMode(context: android.content.Context, host: String?): String {
@@ -294,7 +327,8 @@ class ClintWebViewClient(
                 launchOrPromptExternalApp(view, activity, intent, resolveInfo, sourceHost, pageHost)
             } else {
                 val fallbackUrl = intent.getStringExtra("browser_fallback_url")
-                if (!fallbackUrl.isNullOrEmpty()) view.loadUrl(fallbackUrl)
+                val fallback = fallbackUrl?.takeIf { it.isNotEmpty() }
+                if (fallback != null && !blockCrossSiteJump(view, Uri.parse(fallback), false)) loadFromPage(view, fallback, null)
             }
             true
         } catch (_: Exception) {
@@ -459,7 +493,7 @@ class ClintWebViewClient(
             if (upgraded != original) {
                 view.post {
                     val headers = getDesktopHeaders()
-                    if (headers != null) view.loadUrl(upgraded, headers) else view.loadUrl(upgraded)
+                    loadFromPage(view, upgraded, headers)
                 }
                 return WebResourceResponse("text/html", "utf-8", java.io.ByteArrayInputStream(ByteArray(0)))
             }
@@ -497,7 +531,7 @@ class ClintWebViewClient(
                     onMainFrameRewrite = { rewritten ->
                         mainHandler.post {
                             val headers = getDesktopHeaders()
-                            if (headers != null) view.loadUrl(rewritten, headers) else view.loadUrl(rewritten)
+                            loadFromPage(view, rewritten, headers)
                         }
                     },
                     onDocumentBlocked = { blockedUrl -> mainHandler.post { onQuiverGuardDocumentBlocked(blockedUrl) } }

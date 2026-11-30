@@ -136,6 +136,7 @@ internal data class BrowserMenuSnapshot(
     val isQuiverGuardEnabled: Boolean,
     val quiverGuardBlockedCount: Long,
     val isWebsiteBlockerEnabled: Boolean,
+    val isBlockRedirectEnabled: Boolean,
     val canCreateShortcut: Boolean,
     val canToggleTabMute: Boolean,
     val isTabMuted: Boolean,
@@ -184,6 +185,7 @@ internal class BrowserMenuActions(
     val onDisableDataSaverForSite: () -> Unit = {},
     val onToggleTabMute: () -> Unit = {},
     val onWebsiteBlocker: () -> Unit = {},
+    val onBlockRedirect: () -> Unit = {},
     val onOpenWebsiteBlockerSettings: () -> Unit = {},
     val onCookiesControl: () -> Unit = {},
     val onTranslate: () -> Unit = {},
@@ -227,6 +229,7 @@ internal fun MainActivity.buildMenuSnapshot(previous: BrowserMenuSnapshot?): Bro
         isQuiverGuardEnabled = prefs.getBoolean("quiver_guard_enabled", false),
         quiverGuardBlockedCount = tab?.id?.let { BlockedRequestCounter.getTabCount(it) } ?: 0L,
         isWebsiteBlockerEnabled = prefs.getBoolean("website_blocker_enabled", false),
+        isBlockRedirectEnabled = prefs.getBoolean(com.jhaiian.clint.browser.webview.PREF_BLOCK_CROSS_SITE_REDIRECT, false),
         canCreateShortcut = currentUrl.isNotEmpty(),
         canToggleTabMute = (wv as? ClintWebView)?.audioState?.let { it.audible || it.muted } == true,
         isTabMuted = (wv as? ClintWebView)?.audioState?.muted == true,
@@ -315,6 +318,11 @@ internal fun MainActivity.buildMenuActions(
         if (prefs.getBoolean("website_blocker_enabled", false) == before) dismiss() else refresh()
     },
     onOpenWebsiteBlockerSettings = { dismiss(); onMenuOpenWebsiteBlockerSettings() },
+    onBlockRedirect = {
+        val key = com.jhaiian.clint.browser.webview.PREF_BLOCK_CROSS_SITE_REDIRECT
+        prefs.edit().putBoolean(key, !prefs.getBoolean(key, false)).apply()
+        refresh()
+    },
     onToggleTabMute = { onMenuToggleTabMute(); refresh() },
     onCookiesControl = { dismiss(); onMenuCookiesControl() },
     onTranslate = { dismiss(); onMenuTranslate() },
@@ -457,6 +465,7 @@ internal fun BrowserMenuPreview(layout: BrowserMenuLayout, popup: Boolean, modif
         isQuiverGuardEnabled = true,
         quiverGuardBlockedCount = 12L,
         isWebsiteBlockerEnabled = true,
+        isBlockRedirectEnabled = false,
         canCreateShortcut = true,
         canToggleTabMute = true,
         isTabMuted = false,
@@ -565,6 +574,11 @@ private fun menuEntryFor(
             checked = snapshot.page.isQuiverGuardExceptionForSite,
             onClick = actions.onDisableQuiverGuardForSite,
             onLongClick = actions.onOpenQuiverGuardSiteSettings
+        )
+        CustomizableMenuItem.BLOCK_REDIRECT -> MenuEntryUi(
+            item, item.icon(), label,
+            checked = snapshot.isBlockRedirectEnabled,
+            onClick = actions.onBlockRedirect
         )
         CustomizableMenuItem.WEBSITE_BLOCKER -> MenuEntryUi(
             item, item.icon(), label,

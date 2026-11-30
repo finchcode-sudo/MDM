@@ -167,11 +167,16 @@ class ClintWebView(context: Context) : WebView(context) {
         super.destroy()
     }
 
+    /** 这次打开是浏览器自己发起的（输入网址、点书签等），它的服务器跳转不算网页乱跳。 */
+    var userNavigation: Boolean = false
+
     override fun loadUrl(url: String) {
+        if (url.startsWith("http", ignoreCase = true)) userNavigation = true
         super.loadUrl(upgradeForHttpsOnly(url))
     }
 
     override fun loadUrl(url: String, additionalHttpHeaders: Map<String, String>) {
+        if (url.startsWith("http", ignoreCase = true)) userNavigation = true
         super.loadUrl(upgradeForHttpsOnly(url), additionalHttpHeaders)
     }
 

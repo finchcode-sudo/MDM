@@ -11,6 +11,7 @@ import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.automirrored.filled.AddToHomeScreen
+import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Contrast
@@ -45,6 +46,7 @@ enum class CustomizableMenuItem(val id: String, val defaultSection: MenuSection)
     QUIVER_GUARD("quiver_guard", MenuSection.TOGGLES),
     DISABLE_QUIVER_GUARD_FOR_SITE("disable_quiver_guard_for_site", MenuSection.LIST),
     WEBSITE_BLOCKER("website_blocker", MenuSection.TOGGLES),
+    BLOCK_REDIRECT("block_redirect", MenuSection.TOGGLES),
     BOOKMARKS("bookmarks", MenuSection.GRID),
     HISTORY("history", MenuSection.GRID),
     READER_MODE("reader_mode", MenuSection.LIST),
@@ -151,6 +153,7 @@ fun CustomizableMenuItem.icon(): ImageVector = when (this) {
     CustomizableMenuItem.QUIVER_GUARD -> Icons.Filled.Security
     CustomizableMenuItem.DISABLE_QUIVER_GUARD_FOR_SITE -> Icons.Filled.Security
     CustomizableMenuItem.WEBSITE_BLOCKER -> Icons.Filled.Shield
+    CustomizableMenuItem.BLOCK_REDIRECT -> Icons.Filled.Block
     CustomizableMenuItem.BOOKMARKS -> Icons.Filled.BookmarkBorder
     CustomizableMenuItem.HISTORY -> Icons.Filled.History
     CustomizableMenuItem.READER_MODE -> Icons.AutoMirrored.Filled.ChromeReaderMode
@@ -178,6 +181,7 @@ fun CustomizableMenuItem.titleRes(): Int = when (this) {
     CustomizableMenuItem.QUIVER_GUARD -> R.string.menu_quiver_guard
     CustomizableMenuItem.DISABLE_QUIVER_GUARD_FOR_SITE -> R.string.menu_disable_quiver_guard_for_site
     CustomizableMenuItem.WEBSITE_BLOCKER -> R.string.menu_website_blocker
+    CustomizableMenuItem.BLOCK_REDIRECT -> R.string.menu_block_redirect
     CustomizableMenuItem.BOOKMARKS -> R.string.menu_bookmarks
     CustomizableMenuItem.HISTORY -> R.string.menu_history
     CustomizableMenuItem.READER_MODE -> R.string.reader_mode

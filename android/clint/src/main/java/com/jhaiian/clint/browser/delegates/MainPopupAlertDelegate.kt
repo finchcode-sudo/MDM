@@ -58,6 +58,21 @@ internal fun MainActivity.showPopupAlertDialog(newUrl: String, isIncognito: Bool
     )
 }
 
+internal fun MainActivity.showRedirectBlocked(url: String, webView: com.jhaiian.clint.browser.webview.ClintWebView) {
+    if (uiState.isFullscreen) return
+    showClintDestinationSnackbar(
+        message = getString(R.string.redirect_blocked_message, android.net.Uri.parse(url).host ?: url),
+        destination = url,
+        actionLabel = getString(R.string.popup_alert_snackbar_action),
+        onAction = {
+            if (tabManager.tabs.any { it.webView === webView }) {
+                val headers = buildRequestHeaders()
+                if (headers != null) webView.loadUrl(url, headers) else webView.loadUrl(url)
+            }
+        }
+    )
+}
+
 private fun isSameOrigin(sourceUrl: String?, targetUrl: String): Boolean {
     val source = sourceUrl?.let { android.net.Uri.parse(it) } ?: return false
     val target = android.net.Uri.parse(targetUrl)
