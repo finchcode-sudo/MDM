@@ -13,5 +13,8 @@ class LauncherActivity : Activity() {
         super.onCreate(savedInstanceState)
         if (isTaskRoot) startActivity(Intent(this, MainActivity::class.java))
         finish()
+        // 这个页面只是路过，不要给它切换动画（会闪一下）。
+        @Suppress("DEPRECATION")
+        overridePendingTransition(0, 0)
     }
 }

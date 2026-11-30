@@ -35,7 +35,7 @@
         <activity
             android:name=".LauncherActivity"
             android:exported="true"
-            android:theme="@android:style/Theme.NoDisplay">
+            android:theme="@style/Theme.Mdm.Launch">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -46,6 +46,7 @@
              and downloads stay as they are when the phone turns or the keyboard opens. -->
         <activity
             android:name=".MainActivity"
+            android:theme="@style/Theme.Mdm.Launch"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|density|fontScale|uiMode|locale|layoutDirection"
             android:exported="true"
             android:launchMode="singleTask"
