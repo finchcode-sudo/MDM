@@ -2787,4 +2787,6 @@
     <string name="accessibility_color_filter_monochrome_desc">使用与主题相配的单一颜色的不同深浅</string>
     <string name="menu_block_redirect">拦截跨站跳转</string>
     <string name="redirect_blocked_message">已拦截跳转到 %1$s</string>
+    <string name="video_player_more">更多</string>
+    <string name="video_player_speed_label">倍速</string>
 </resources>

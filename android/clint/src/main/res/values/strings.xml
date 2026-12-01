@@ -2922,4 +2922,6 @@
     <string name="accessibility_color_filter_monochrome_desc">Shades of a single color that matches your theme</string>
     <string name="menu_block_redirect">Block cross-site redirects</string>
     <string name="redirect_blocked_message">Blocked a jump to %1$s</string>
+    <string name="video_player_more">More</string>
+    <string name="video_player_speed_label">Speed</string>
 </resources>

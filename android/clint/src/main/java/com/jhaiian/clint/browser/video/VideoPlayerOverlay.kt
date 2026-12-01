@@ -34,14 +34,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AspectRatio
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.FullscreenExit
 import androidx.compose.material.icons.filled.Audiotrack
 import androidx.compose.material.icons.filled.ClosedCaption
 import androidx.compose.material.icons.filled.HighQuality
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FastForward
-import androidx.compose.material.icons.filled.Forward10
-import androidx.compose.material.icons.filled.Forward30
-import androidx.compose.material.icons.filled.Forward5
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.Lock
@@ -49,9 +48,6 @@ import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PictureInPictureAlt
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Replay10
-import androidx.compose.material.icons.filled.Replay30
-import androidx.compose.material.icons.filled.Replay5
 import androidx.compose.material.icons.filled.ScreenRotation
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -189,22 +185,13 @@ private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlay
     val seekStyle = remember { VideoPlayerSettings.seekStyle(context) }
     val hideDelayMs = remember { VideoPlayerSettings.hideDelaySeconds(context) * 1000L }
     val hidden = remember { VideoPlayerSettings.hiddenButtons(context) }
-    val skipBackIcon = when (skip) {
-        5 -> Icons.Filled.Replay5
-        30 -> Icons.Filled.Replay30
-        else -> Icons.Filled.Replay10
-    }
-    val skipForwardIcon = when (skip) {
-        5 -> Icons.Filled.Forward5
-        30 -> Icons.Filled.Forward30
-        else -> Icons.Filled.Forward10
-    }
     val canPip = controller.canPip && VideoButton.PIP.key !in hidden
     val canBackground = controller.canBackground && VideoButton.BACKGROUND.key !in hidden
     val canRotate = VideoButton.ROTATE.key !in hidden &&
         (Build.VERSION.SDK_INT < Build.VERSION_CODES.BAKLAVA || LocalConfiguration.current.smallestScreenWidthDp < 600)
     var controlsVisible by remember { mutableStateOf(true) }
     var locked by remember { mutableStateOf(false) }
+    var moreOpen by remember { mutableStateOf(false) }
     var panel by remember { mutableStateOf<VideoPanel?>(null) }
     var feedback by remember { mutableStateOf<String?>(null) }
     var feedbackStamp by remember { mutableIntStateOf(0) }
@@ -212,7 +199,8 @@ private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlay
     var scrubMs by remember { mutableStateOf<Long?>(null) }
     var boosting by remember { mutableStateOf(false) }
     var boostRestore by remember { mutableFloatStateOf(1f) }
-    val title = controller.title
+    // 有些网站给的标题是网址编码（%20 之类），还原成正常文字
+    val title = android.net.Uri.decode(controller.title)
 
     LaunchedEffect(controlsVisible, video.paused, touchStamp, panel, locked) {
         if (controlsVisible && panel == null && (locked || !video.paused)) {
@@ -359,6 +347,36 @@ private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlay
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f).padding(end = 8.dp)
                     )
+                    if (VideoButton.FIT.key !in hidden) PlayerIcon(
+                        Icons.Filled.AspectRatio,
+                        stringResource(R.string.video_player_fit),
+                        tint = if (panel == VideoPanel.FIT) activeColor else iconColor
+                    ) {
+                        touchStamp++
+                        panel = if (panel == VideoPanel.FIT) null else VideoPanel.FIT
+                    }
+                    val hasMore = canPip || canBackground || canRotate ||
+                        video.subtitles.size > 1 || video.audioTracks.size > 1 || video.qualities.size > 1
+                    if (hasMore) PlayerIcon(
+                        Icons.Filled.MoreVert,
+                        stringResource(R.string.video_player_more),
+                        tint = if (moreOpen) activeColor else iconColor
+                    ) {
+                        touchStamp++
+                        moreOpen = !moreOpen
+                    }
+                    BatteryClock(Modifier.padding(start = 4.dp, end = 12.dp))
+                }
+                if (moreOpen) Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .windowInsetsPadding(WindowInsets.displayCutout)
+                        .padding(top = 64.dp, end = 12.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(Color.Black.copy(alpha = 0.6f))
+                        .padding(horizontal = 4.dp)
+                ) {
                     val trackButtons = listOf(
                         Triple(VideoPanel.SUBTITLES, Icons.Filled.ClosedCaption, R.string.video_player_subtitles) to video.subtitles,
                         Triple(VideoPanel.AUDIO, Icons.Filled.Audiotrack, R.string.video_player_audio) to video.audioTracks,
@@ -376,34 +394,15 @@ private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlay
                             }
                         }
                     }
-                }
-
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(28.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.align(Alignment.Center)
-                ) {
-                    PlayerIcon(skipBackIcon, stringResource(R.string.video_player_rewind)) {
-                        touchStamp++
-                        controller.skip(-skip)
+                    if (canPip) {
+                        PlayerIcon(Icons.Filled.PictureInPictureAlt, stringResource(R.string.video_player_popup)) { controller.enterPip() }
                     }
-                    IconButton(
-                        onClick = {
-                            touchStamp++
-                            controller.setPaused(!video.paused)
-                        },
-                        modifier = Modifier.size(64.dp).clip(CircleShape).background(colors.primary)
-                    ) {
-                        Icon(
-                            if (video.paused) Icons.Filled.PlayArrow else Icons.Filled.Pause,
-                            stringResource(if (video.paused) R.string.video_player_play else R.string.video_player_pause),
-                            tint = colors.onPrimary,
-                            modifier = Modifier.size(36.dp)
-                        )
+                    if (canBackground) {
+                        PlayerIcon(Icons.Filled.Headphones, stringResource(R.string.video_player_background)) { controller.playInBackground() }
                     }
-                    PlayerIcon(skipForwardIcon, stringResource(R.string.video_player_forward)) {
+                    if (canRotate) PlayerIcon(Icons.Filled.ScreenRotation, stringResource(R.string.video_player_rotate)) {
                         touchStamp++
-                        controller.skip(skip)
+                        controller.toggleRotation()
                     }
                 }
 
@@ -448,49 +447,10 @@ private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlay
                         }
                         null -> Unit
                     }
-                    // 横屏时进度条和按钮挤在底部同一行，少挡画面
-                    val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
-                    val buttons: @Composable () -> Unit = {
-                        if (VideoButton.SPEED.key !in hidden) Text(
-                            stringResource(R.string.video_player_speed_value, formatRate(video.rate)),
-                            color = if (panel == VideoPanel.SPEED) activeColor else iconColor,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Medium,
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(50))
-                                .clickable {
-                                    touchStamp++
-                                    panel = if (panel == VideoPanel.SPEED) null else VideoPanel.SPEED
-                                }
-                                .padding(horizontal = 12.dp, vertical = 12.dp)
-                        )
-                        if (VideoButton.FIT.key !in hidden) PlayerIcon(
-                            Icons.Filled.AspectRatio,
-                            stringResource(R.string.video_player_fit),
-                            tint = if (panel == VideoPanel.FIT) activeColor else iconColor
-                        ) {
-                            touchStamp++
-                            panel = if (panel == VideoPanel.FIT) null else VideoPanel.FIT
-                        }
-                        if (canPip) {
-                            PlayerIcon(Icons.Filled.PictureInPictureAlt, stringResource(R.string.video_player_popup)) { controller.enterPip() }
-                        }
-                        if (canBackground) {
-                            PlayerIcon(Icons.Filled.Headphones, stringResource(R.string.video_player_background)) { controller.playInBackground() }
-                        }
-                        if (canRotate) PlayerIcon(Icons.Filled.ScreenRotation, stringResource(R.string.video_player_rotate)) {
-                            touchStamp++
-                            controller.toggleRotation()
-                        }
-                    }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         val position = scrubMs ?: video.positionMs
                         if (video.durationMs > 0) {
-                            Text(
-                                stringResource(R.string.video_player_time, formatMediaPreviewClock(position), formatMediaPreviewClock(video.durationMs)),
-                                color = Color.White,
-                                fontSize = 12.sp
-                            )
+                            Text(formatMediaPreviewClock(position), color = Color.White, fontSize = 13.sp)
                             Spacer(Modifier.width(12.dp))
                             PlayerSeekBar(
                                 style = seekStyle,
@@ -505,6 +465,8 @@ private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlay
                                 },
                                 modifier = Modifier.weight(1f)
                             )
+                            Spacer(Modifier.width(12.dp))
+                            Text(formatMediaPreviewClock(video.durationMs), color = Color.White, fontSize = 13.sp)
                         } else {
                             Text(
                                 stringResource(R.string.video_player_live),
@@ -518,14 +480,31 @@ private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlay
                             )
                             Spacer(Modifier.weight(1f))
                         }
-                        if (landscape) buttons()
+                        PlayerIcon(Icons.Filled.FullscreenExit, stringResource(R.string.video_player_exit)) { controller.exit() }
                     }
-                    if (!landscape) Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.End,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        buttons()
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                        PlayerIcon(
+                            if (video.paused) Icons.Filled.PlayArrow else Icons.Filled.Pause,
+                            stringResource(if (video.paused) R.string.video_player_play else R.string.video_player_pause)
+                        ) {
+                            touchStamp++
+                            controller.setPaused(!video.paused)
+                        }
+                        Spacer(Modifier.weight(1f))
+                        if (VideoButton.SPEED.key !in hidden) Text(
+                            if (video.rate == 1f) stringResource(R.string.video_player_speed_label)
+                            else stringResource(R.string.video_player_speed_value, formatRate(video.rate)),
+                            color = if (panel == VideoPanel.SPEED) activeColor else iconColor,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Medium,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(50))
+                                .clickable {
+                                    touchStamp++
+                                    panel = if (panel == VideoPanel.SPEED) null else VideoPanel.SPEED
+                                }
+                                .padding(horizontal = 12.dp, vertical = 12.dp)
+                        )
                     }
                 }
             }
@@ -536,9 +515,9 @@ private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlay
             enter = fadeIn(),
             exit = fadeOut(),
             modifier = Modifier
-                .align(Alignment.CenterEnd)
+                .align(Alignment.CenterStart)
                 .windowInsetsPadding(WindowInsets.displayCutout)
-                .padding(end = 16.dp)
+                .padding(start = 16.dp)
         ) {
             IconButton(
                 onClick = {
@@ -594,7 +573,7 @@ private fun PlayerSeekBar(
         onValueChangeFinished = onValueChangeFinished,
         modifier = modifier,
         thumb = {
-            if (thin) Box(Modifier.size(12.dp).clip(CircleShape).background(colors.primary))
+            if (thin) Box(Modifier.size(20.dp).clip(CircleShape).background(Color.White))
             else Spacer(Modifier.size(width = 4.dp, height = 14.dp))
         },
         track = { state ->
@@ -605,10 +584,30 @@ private fun PlayerSeekBar(
                     .clip(RoundedCornerShape(50))
                     .background(Color.White.copy(alpha = 0.3f))
             ) {
-                Box(Modifier.fillMaxWidth(state.value.coerceIn(0f, 1f)).fillMaxHeight().background(colors.primary))
+                Box(Modifier.fillMaxWidth(state.value.coerceIn(0f, 1f)).fillMaxHeight().background(if (thin) Color.White else colors.primary))
             }
         }
     )
+}
+
+/** 全屏时系统状态栏是藏起来的，这里补上电量和时间。 */
+@Composable
+private fun BatteryClock(modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    var now by remember { mutableStateOf("") }
+    var level by remember { mutableIntStateOf(-1) }
+    LaunchedEffect(Unit) {
+        val battery = context.getSystemService(Context.BATTERY_SERVICE) as android.os.BatteryManager
+        while (true) {
+            now = android.text.format.DateFormat.getTimeFormat(context).format(java.util.Date())
+            level = battery.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY)
+            delay(10_000L)
+        }
+    }
+    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier) {
+        if (level in 0..100) Text("$level%", color = Color.White, fontSize = 11.sp)
+        Text(now, color = Color.White, fontSize = 13.sp)
+    }
 }
 
 @Composable
