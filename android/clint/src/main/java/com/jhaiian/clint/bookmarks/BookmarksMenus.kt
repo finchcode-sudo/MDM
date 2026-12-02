@@ -124,6 +124,7 @@ fun BookmarksSelectionItemOptionsMenu(
     expanded: Boolean,
     onDismiss: () -> Unit,
     onMoveTo: () -> Unit,
+    onShare: () -> Unit,
     showRename: Boolean,
     onRename: () -> Unit
 ) {
@@ -137,6 +138,10 @@ fun BookmarksSelectionItemOptionsMenu(
     ) {
         ListMenuItem(androidx.compose.material.icons.Icons.AutoMirrored.Filled.DriveFileMove, stringResource(R.string.bookmarks_move_to), checked = false) {
             onDismiss(); onMoveTo()
+        }
+        HorizontalDivider(color = colors.divider)
+        ListMenuItem(androidx.compose.material.icons.Icons.Filled.Share, stringResource(R.string.bookmarks_share), checked = false) {
+            onDismiss(); onShare()
         }
         if (showRename) {
             HorizontalDivider(color = colors.divider)

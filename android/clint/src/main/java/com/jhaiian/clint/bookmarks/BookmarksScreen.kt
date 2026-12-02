@@ -147,6 +147,24 @@ fun BookmarksScreen(
         }
     }
 
+    val context = androidx.compose.ui.platform.LocalContext.current
+    fun shareSelected() {
+        val folderIds = state.selectedFolderIds + collectDescendantIds(state.allFolders, state.selectedFolderIds)
+        val urls = state.selectedItemUrls
+        val picked = state.allBookmarks.filter { it.url in urls || it.folderId in folderIds }.distinctBy { it.url }
+        if (picked.isEmpty()) return
+        val text = picked.joinToString("\n\n") { b ->
+            if (b.title.isBlank() || b.title == b.url) b.url else b.title + "\n" + b.url
+        }
+        val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(android.content.Intent.EXTRA_TEXT, text)
+        }
+        runCatching {
+            context.startActivity(android.content.Intent.createChooser(send, context.getString(R.string.bookmarks_share)))
+        }
+    }
+
     fun openMoveDialog() {
         val excludeIds = state.selectedFolderIds + collectDescendantIds(state.allFolders, state.selectedFolderIds)
         state.moveDialogTree = buildFolderTree(state.allFolders, excludeIds)
@@ -161,6 +179,7 @@ fun BookmarksScreen(
                 onSelectAll = { state.selectAll(selectableFolders, selectableItems) },
                 onInvertSelection = { state.invertSelection(selectableFolders, selectableItems) },
                 onMoveToClick = ::openMoveDialog,
+                onShareClick = ::shareSelected,
                 showRename = singleSelectedFolder != null,
                 onRenameClick = { state.renameFolderTarget = singleSelectedFolder },
                 onImportClick = { state.importExportMode = BookmarksImportExportMode.IMPORT },
@@ -354,6 +373,7 @@ private fun BookmarksToolbar(
     onSelectAll: () -> Unit,
     onInvertSelection: () -> Unit,
     onMoveToClick: () -> Unit,
+    onShareClick: () -> Unit,
     showRename: Boolean,
     onRenameClick: () -> Unit,
     onImportClick: () -> Unit,
@@ -439,6 +459,7 @@ private fun BookmarksToolbar(
                         expanded = state.selectionItemOptionsMenuOpen,
                         onDismiss = { state.selectionItemOptionsMenuOpen = false },
                         onMoveTo = onMoveToClick,
+                        onShare = onShareClick,
                         showRename = showRename,
                         onRename = onRenameClick
                     )

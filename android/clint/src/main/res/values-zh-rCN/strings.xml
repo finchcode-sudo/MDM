@@ -2789,4 +2789,5 @@
     <string name="redirect_blocked_message">已拦截跳转到 %1$s</string>
     <string name="video_player_more">更多</string>
     <string name="video_player_speed_label">倍速</string>
+    <string name="bookmarks_share">分享</string>
 </resources>

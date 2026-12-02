@@ -2924,4 +2924,5 @@
     <string name="redirect_blocked_message">Blocked a jump to %1$s</string>
     <string name="video_player_more">More</string>
     <string name="video_player_speed_label">Speed</string>
+    <string name="bookmarks_share">Share</string>
 </resources>
