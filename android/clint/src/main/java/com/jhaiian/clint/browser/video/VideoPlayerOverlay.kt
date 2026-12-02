@@ -302,7 +302,7 @@ private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlay
                             }
                             when (mode) {
                                 1 -> {
-                                    val target = (startPosition + (total.x / size.width * 90_000f).toLong()).coerceIn(0L, video.durationMs.coerceAtLeast(0L))
+                                    val target = (startPosition + (total.x / size.width * (video.durationMs * 0.7f).coerceIn(300_000f, 3_600_000f)).toLong()).coerceIn(0L, video.durationMs.coerceAtLeast(0L))
                                     scrubMs = target
                                     showFeedback(context.getString(R.string.video_player_time, formatMediaPreviewClock(target), formatMediaPreviewClock(video.durationMs)))
                                 }
