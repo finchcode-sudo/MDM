@@ -200,6 +200,36 @@ pub fn filter_magnet(magnet: &str, proxied: bool) -> String {
     format!("{}?{}", &url[..url::Position::AfterPath], kept.join("&"))
 }
 
+/// Well-known public trackers, used only for a magnet that names none: with the DHT alone, the
+/// file list can take minutes to come.
+pub const FALLBACK_TRACKERS: &[&str] = &[
+    "udp://tracker.opentrackr.org:1337/announce",
+    "udp://open.demonii.com:1337/announce",
+    "udp://open.stealth.si:80/announce",
+    "udp://tracker.torrent.eu.org:451/announce",
+    "udp://exodus.desync.com:6969/announce",
+    "udp://explodie.org:6969/announce",
+    "udp://opentracker.io:6969/announce",
+    "http://tracker.opentrackr.org:1337/announce",
+];
+
+/// `magnet` (already filtered) with [`FALLBACK_TRACKERS`] added when it has no tracker of its
+/// own. A magnet that names trackers (a private torrent's always does) is left as it is.
+pub fn with_fallback(magnet: &str, proxied: bool) -> String {
+    if !in_magnet(magnet).is_empty() || !magnet.contains('?') {
+        return magnet.to_owned();
+    }
+    let mut out = magnet.to_owned();
+    for t in FALLBACK_TRACKERS.iter().filter(|t| allowed(t, proxied)) {
+        if !out.ends_with('?') {
+            out.push('&');
+        }
+        out.push_str("tr=");
+        out.extend(url::form_urlencoded::byte_serialize(t.as_bytes()));
+    }
+    out
+}
+
 /// A .torrent with only the trackers MDM may contact; everything else byte for byte, so its
 /// info hash is the same. An `announce` or `announce-list` that can't be read goes as a whole.
 /// None when it isn't a bencoded dictionary: the torrent is then refused (`lib.rs`).

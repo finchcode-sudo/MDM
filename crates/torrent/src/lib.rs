@@ -1190,6 +1190,7 @@ impl Torrents {
             // Only the trackers MDM may contact (#40, `trackers`).
             Source::Magnet(m) => {
                 let m = trackers::filter_magnet(m, self.proxied);
+                let m = trackers::with_fallback(&m, self.proxied);
                 if let Some(l) = lookup {
                     l.trackers
                         .store(trackers::in_magnet(&m).len(), Ordering::Relaxed);
