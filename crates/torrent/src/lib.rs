@@ -874,11 +874,15 @@ fn log_network(session: &Session, saved_nodes: bool, utp: bool) {
 
 /// How the session listens (Torrent settings, #40): None when it doesn't (switched off, or a
 /// proxy: incoming connections would go around it). On `port` (0: any).
+/// On Android the sockets are IPv4 only: dual-stack sockets there reach few peers on many mobile
+/// networks, and a magnet's file list then never comes.
+const ANDROID_V4_ONLY: bool = cfg!(target_os = "android");
+
 fn listener(cfg: &Config, port: u16) -> Option<ListenerOptions> {
     if !cfg.listen || cfg.proxy.is_some() {
         return None;
     }
-    let v4_only = cfg.bind.as_ref().is_some_and(Bind::v4_only);
+    let v4_only = ANDROID_V4_ONLY || cfg.bind.as_ref().is_some_and(Bind::v4_only);
     // Offline (tests): loopback only. A set address: that one (with the port asked for). Bound
     // to an address: on it.
     let ip = cfg
@@ -983,7 +987,7 @@ impl Torrents {
         // (`seen_files`, `files_from_bytes`) before a torrent's storage first asks for them.
         rename_plugin::load_into_memory(&cfg.state_dir.join("session"));
         let proxied = cfg.proxy.is_some();
-        let v4_only = cfg.bind.as_ref().is_some_and(Bind::v4_only);
+        let v4_only = ANDROID_V4_ONLY || cfg.bind.as_ref().is_some_and(Bind::v4_only);
         let bind_ip = match &cfg.bind {
             Some(Bind::Address(ip)) => Some(*ip),
             _ => None,
